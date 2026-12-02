@@ -1,6 +1,6 @@
 {
   "name": "@pitcheye/check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PitchEye CLI \u2014 deterministic cross-stack guardrail gate for CI and coding agents.",
   "license": "MIT",
   "main": "dist/index.js",
@@ -9,6 +9,8 @@
     "pitcheye-check": "dist/index.js"
   },
   "files": [
+    "LICENSE",
+    "README.md",
     "dist"
   ],
   "scripts": {

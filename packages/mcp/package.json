@@ -1,6 +1,6 @@
 {
   "name": "@pitcheye/mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PitchEye MCP server \u2014 check_repo, check_diff, explain_rule, verify_fix over stdio.",
   "license": "MIT",
   "main": "dist/index.js",
@@ -9,6 +9,8 @@
     "pitcheye-mcp": "dist/index.js"
   },
   "files": [
+    "LICENSE",
+    "README.md",
     "dist"
   ],
   "scripts": {

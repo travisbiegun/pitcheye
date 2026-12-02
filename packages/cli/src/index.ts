@@ -189,6 +189,11 @@ function invokedDirectly(): boolean {
 }
 
 if (invokedDirectly()) {
+  // Exit cleanly when downstream pipes close early (e.g. `pitcheye-check --list-rules | head`).
+  process.stdout.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EPIPE') process.exit(0);
+    throw err;
+  });
   run(process.argv.slice(2))
     .then(({ exitCode }) => {
       process.exitCode = exitCode;
