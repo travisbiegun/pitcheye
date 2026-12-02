@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "SoberKey",
+    "slug": "soberkey",
+    "version": "1.0.0",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png"
+      }
+    }
+  }
+}

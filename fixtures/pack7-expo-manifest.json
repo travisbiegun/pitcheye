@@ -1,0 +1,163 @@
+{
+  "version": "0.2.0",
+  "spec": "docs/RULE-CATALOG-V1-30.md#pack-7",
+  "packs": [
+    "expo"
+  ],
+  "ruleCount": 8,
+  "caseCount": 19,
+  "cases": [
+    {
+      "file": "expo/public-env-skew/bad-secret-leak.ts",
+      "ruleId": "monorepo/public-env-skew",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 3,
+      "expectedSnippet": "EXPO_PUBLIC_CLERK_SECRET_KEY"
+    },
+    {
+      "file": "expo/public-env-skew/bad-next-public-in-mobile.ts",
+      "ruleId": "monorepo/public-env-skew",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 3,
+      "expectedSnippet": "NEXT_PUBLIC_API_URL"
+    },
+    {
+      "file": "expo/public-env-skew/good-mobile-env.ts",
+      "ruleId": "monorepo/public-env-skew",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/eas-preflight-config/bad-eas.json",
+      "ruleId": "expo/eas-preflight-config",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 12,
+      "expectedSnippet": "https://staging.example.vercel.app"
+    },
+    {
+      "file": "expo/eas-preflight-config/bad-app.json",
+      "ruleId": "expo/eas-preflight-config",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "\"ios\":"
+    },
+    {
+      "file": "expo/eas-preflight-config/good-eas.json",
+      "ruleId": "expo/eas-preflight-config",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/eas-preflight-config/good-app.json",
+      "ruleId": "expo/eas-preflight-config",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/shared-contract-drift/bad-mobile-schema.ts",
+      "ruleId": "monorepo/shared-contract-drift",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 4,
+      "expectedSnippet": "export const CreateListingInputSchema = z.object("
+    },
+    {
+      "file": "expo/shared-contract-drift/good-mobile-schema.ts",
+      "ruleId": "monorepo/shared-contract-drift",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/secure-store-vs-async-storage/bad-token-storage.ts",
+      "ruleId": "expo/secure-store-vs-async-storage",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 4,
+      "expectedSnippet": "AsyncStorage.setItem('clerk_session_token'"
+    },
+    {
+      "file": "expo/secure-store-vs-async-storage/good-token-storage.ts",
+      "ruleId": "expo/secure-store-vs-async-storage",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/clerk-token-cache-missing/bad-layout.tsx",
+      "ruleId": "expo/clerk-token-cache-missing",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "<ClerkProvider publishableKey="
+    },
+    {
+      "file": "expo/clerk-token-cache-missing/good-layout.tsx",
+      "ruleId": "expo/clerk-token-cache-missing",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/localhost-hardcoded-api/bad-api-client.ts",
+      "ruleId": "expo/localhost-hardcoded-api",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 2,
+      "expectedSnippet": "http://localhost:3000"
+    },
+    {
+      "file": "expo/localhost-hardcoded-api/good-api-client.ts",
+      "ruleId": "expo/localhost-hardcoded-api",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/new-arch-incompatible-plugin/bad-app.json",
+      "ruleId": "expo/new-arch-incompatible-plugin",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 11,
+      "expectedSnippet": "expo-barcode-scanner"
+    },
+    {
+      "file": "expo/new-arch-incompatible-plugin/good-app.json",
+      "ruleId": "expo/new-arch-incompatible-plugin",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "expo/missing-deep-link-scheme/bad-app.json",
+      "ruleId": "expo/missing-deep-link-scheme",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 4,
+      "expectedSnippet": "\"slug\": \"soberkey\""
+    },
+    {
+      "file": "expo/missing-deep-link-scheme/good-app.json",
+      "ruleId": "expo/missing-deep-link-scheme",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    }
+  ]
+}

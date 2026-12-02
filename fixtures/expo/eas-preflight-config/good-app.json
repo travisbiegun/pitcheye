@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "SoberKey",
+    "slug": "soberkey",
+    "scheme": "soberkey",
+    "version": "1.0.0",
+    "ios": {
+      "bundleIdentifier": "com.pitcheye.soberkey",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.pitcheye.soberkey"
+    }
+  }
+}

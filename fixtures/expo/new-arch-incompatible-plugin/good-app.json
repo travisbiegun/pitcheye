@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "SoberKey",
+    "slug": "soberkey",
+    "scheme": "soberkey",
+    "newArchEnabled": true,
+    "ios": { "bundleIdentifier": "com.pitcheye.soberkey" },
+    "android": { "package": "com.pitcheye.soberkey" },
+    "plugins": [
+      "expo-router",
+      "expo-camera",
+      "expo-secure-store"
+    ]
+  }
+}
