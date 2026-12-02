@@ -16,7 +16,9 @@ export type PackId =
   | 'vercel'
   | 'webhooks'
   | 'inngest'
-  | 'expo';
+  | 'expo'
+  | 'db-deep'
+  | 'nextjs-deep';
 
 /** The agent-first output contract (identical for CLI, MCP and GitHub Check). */
 export type Finding = {

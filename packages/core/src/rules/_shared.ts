@@ -295,6 +295,49 @@ export function methodCallLine(sf: ts.SourceFile, call: ts.CallExpression): numb
   return lineOfNode(sf, call);
 }
 
+/**
+ * Method names of the fluent chain a call belongs to, in source order.
+ *
+ * A drizzle chain nests OUTWARD (`db.select().from(t).where(x)` — `.where` is an
+ * ANCESTOR of `.select`), so "does this query have a `where`" cannot be answered
+ * by walking the receiver side. This walks up to the outermost call in the
+ * statement and then back down, returning bare method names
+ * (`['select','from','where']`) that a rule can test with `.includes`.
+ */
+export function chainMethods(call: ts.CallExpression): string[] {
+  let top: ts.Node = call;
+  for (let guard = 0; guard < 50; guard++) {
+    const parent: ts.Node | undefined = top.parent;
+    if (!parent) break;
+    if (ts.isPropertyAccessExpression(parent) || ts.isNonNullExpression(parent)) {
+      top = parent;
+      continue;
+    }
+    if (ts.isCallExpression(parent) && parent.expression === top) {
+      top = parent;
+      continue;
+    }
+    break;
+  }
+
+  const names: string[] = [];
+  let expr: ts.Expression = top as ts.Expression;
+  for (let guard = 0; guard < 50; guard++) {
+    if (ts.isCallExpression(expr)) {
+      const callee = calleeText(expr);
+      names.push(callee.split('.').pop() ?? callee);
+      expr = expr.expression;
+      continue;
+    }
+    if (ts.isPropertyAccessExpression(expr) || ts.isNonNullExpression(expr) || ts.isParenthesizedExpression(expr)) {
+      expr = expr.expression;
+      continue;
+    }
+    break;
+  }
+  return names;
+}
+
 export function rulesUrl(ruleId: string): string {
   return `https://pitcheye.dev/rules/${ruleId.replace('/', '-')}`;
 }

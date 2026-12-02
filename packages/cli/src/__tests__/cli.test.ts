@@ -167,15 +167,25 @@ describe('single-file and stdout behaviour', () => {
     expect(report.findings[0]?.line).toBe(5);
   });
 
-  it('--list-rules prints the whole 38-rule catalog', async () => {
+  it('--list-rules prints the whole 58-rule catalog', async () => {
     await run(['--list-rules', '--json']);
     const parsed = JSON.parse(stdout()) as { rules: Array<{ ruleId: string; pack: string }> };
     // Assert against the registry, not a literal: a hardcoded count here is how
     // this test silently became wrong the moment pack 4 shipped.
     expect(parsed.rules.length).toBe(allRules().length);
-    expect(parsed.rules.length).toBe(38);
+    expect(parsed.rules.length).toBe(58);
     expect(new Set(parsed.rules.map((r) => r.pack))).toEqual(
-      new Set(['clerk', 'supabase-auth', 'db', 'vercel', 'webhooks', 'inngest', 'expo']),
+      new Set([
+        'clerk',
+        'supabase-auth',
+        'db',
+        'vercel',
+        'webhooks',
+        'inngest',
+        'expo',
+        'db-deep',
+        'nextjs-deep',
+      ]),
     );
   });
 

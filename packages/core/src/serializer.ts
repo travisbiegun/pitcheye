@@ -26,7 +26,7 @@ export type JsonReport = {
 };
 
 export const TOOL_NAME = 'pitcheye-check';
-export const TOOL_VERSION = '0.2.0';
+export const TOOL_VERSION = '0.3.0';
 
 export function toJsonReport(input: {
   root: string;

@@ -419,14 +419,14 @@ describe('catalog shape', () => {
       readFileSync(resolve(__dirname, '../../package.json'), 'utf8'),
     ) as { version: string };
     expect(TOOL_VERSION).toBe(pkg.version);
-    expect(pkg.version).toBe('0.2.0');
+    expect(pkg.version).toBe('0.3.0');
   });
 
-  it('registers exactly 38 rules across 7 packs', () => {
+  it('registers exactly 58 rules across 9 packs', () => {
     const rules = allRules();
-    expect(rules.length).toBe(38);
+    expect(rules.length).toBe(58);
     const packs = new Set(rules.map((r) => r.meta.pack));
-    expect(packs.size).toBe(7);
+    expect(packs.size).toBe(9);
   });
 
   it('resolves the nextjs/uploadthing namespaces to their owning packs', () => {
@@ -605,5 +605,179 @@ describe('monorepo/public-env-skew — one finding per defect class', () => {
     const text = `export const cfg = { url: process.env.NEXT_PUBLIC_API_URL };
 `;
     expect(findings('monorepo/public-env-skew', 'apps/web/src/lib/config.ts', text)).toEqual([]);
+  });
+});
+
+/* =========================================================================
+ * Packs 8-9 — classes the 58-rule dogfood run surfaced on a real
+ * Next.js 15 + Expo 54 Turborepo (65 findings, 59 of them noise).
+ * ========================================================================= */
+
+describe('db/n-plus-one-loop-query — only caller-controlled cardinality', () => {
+  const q = (iter: string, body: string): string => `export async function load(ownerIds: string[]) {
+  const db = getDb();
+  ${iter} {
+    ${body}
+  }
+}
+`;
+
+  it('DOES report a loop over a function parameter', () => {
+    const text = `export async function loadOwners(ownerIds: string[]) {
+  const db = getDb();
+  for (const id of ownerIds) {
+    const rows = await db.select().from(users).where(eq(users.id, id));
+  }
+}
+`;
+    expect(findings('db/n-plus-one-loop-query', 'packages/trpc/src/routers/users.ts', text)).toEqual([4]);
+  });
+
+  it('does NOT report a loop over a bounded local map (a fixed enum set)', () => {
+    // Real code: a bed-type reconcile iterating 0-3 rows inside a transaction.
+    const text = q('for (const [type, rowId] of existingIdByType)', 'const booked = await tx.select({ id: booking.id }).from(booking).where(eq(booking.bedTypeId, rowId));');
+    expect(findings('db/n-plus-one-loop-query', 'packages/trpc/src/routers/listings.ts', text)).toEqual([]);
+  });
+
+  it('does NOT report a query that caps itself with .limit(1) inside a loop', () => {
+    const text = q('for (const id of ownerIds)', 'const again = await ctx.db.select({ id: u.id }).from(u).where(eq(u.id, id)).limit(1);');
+    expect(findings('db/n-plus-one-loop-query', 'packages/trpc/src/routers/admin.ts', text)).toEqual([]);
+  });
+
+  it('does NOT report inside a seed script (a one-off process may loop)', () => {
+    const text = `export async function main(keys: string[]) {
+  for (const k of keys) { await db.select().from(amenity).where(eq(amenity.key, k)); }
+}
+`;
+    expect(findings('db/n-plus-one-loop-query', 'scripts/seed-e2e-operator.ts', text)).toEqual([]);
+    expect(findings('db/n-plus-one-loop-query', 'packages/db/src/seed-amenities.ts', text)).toEqual([]);
+  });
+
+  it('does NOT treat `.map()` on a query RESULT as a loop around the query', () => {
+    const text = `export async function load(id: string) {
+  const photoKeys = (
+    await ctx.db.select({ key: photo.key }).from(photo).where(eq(photo.id, id))
+  ).map((r) => r.key);
+  return photoKeys;
+}
+`;
+    expect(findings('db/n-plus-one-loop-query', 'packages/trpc/src/routers/admin.ts', text)).toEqual([]);
+  });
+});
+
+describe('db/migration-non-concurrent-index — CONCURRENTLY must be legal first', () => {
+  const plain = 'CREATE INDEX idx_x ON public.things (a, b);\n';
+
+  it('DOES report a top-level index on a pre-existing table', () => {
+    expect(findings('db/migration-non-concurrent-index', 'drizzle/migrations/0001_idx.sql', plain)).toEqual([1]);
+  });
+
+  it('does NOT report inside a `DO $$ … END $$` block (illegal there)', () => {
+    const text = `DO $$\nBEGIN\n  ${plain}END $$;\n`;
+    expect(findings('db/migration-non-concurrent-index', 'drizzle/migrations/0002_idx.sql', text)).toEqual([]);
+  });
+
+  it('does NOT report inside an explicit transaction', () => {
+    const text = `BEGIN;\n${plain}COMMIT;\n`;
+    expect(findings('db/migration-non-concurrent-index', 'drizzle/migrations/0003_idx.sql', text)).toEqual([]);
+  });
+
+  it('does NOT report an index on a table the same migration creates', () => {
+    const text = `CREATE TABLE public.things (a int, b int);\n${plain}`;
+    expect(findings('db/migration-non-concurrent-index', 'drizzle/migrations/0004_idx.sql', text)).toEqual([]);
+  });
+
+  it('does NOT report inside supabase/migrations (the runner is transactional)', () => {
+    expect(findings('db/migration-non-concurrent-index', 'supabase/migrations/0017_x.sql', plain)).toEqual([]);
+  });
+
+  it('does NOT report an index that already uses CONCURRENTLY', () => {
+    const text = 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_x ON public.things (a);\n';
+    expect(findings('db/migration-non-concurrent-index', 'drizzle/migrations/0005_idx.sql', text)).toEqual([]);
+  });
+});
+
+describe('db/destructive-cascade-unreviewed — financial history only', () => {
+  const schema = (table: string): string => `import { pgTable, uuid } from 'drizzle-orm/pg-core';
+export const parent = pgTable('parent', { id: uuid('id').primaryKey() });
+export const ${table} = pgTable('${table}', {
+  id: uuid('id').primaryKey(),
+  parentId: uuid('parent_id').notNull().references(() => parent.id, { onDelete: 'cascade' }),
+});
+`;
+
+  it('DOES report a cascade into a financial/audit table', () => {
+    expect(findings('db/destructive-cascade-unreviewed', 'packages/db/src/schema.ts', schema('invoices'))).toEqual([5]);
+  });
+
+  it('does NOT report a cascade into a derived child table', () => {
+    // A notification marker per (waitlist, listing) row: deleting the parent
+    // SHOULD delete it. 24 of these in one schema is a convention, not 24 bugs.
+    expect(findings('db/destructive-cascade-unreviewed', 'packages/db/src/schema.ts', schema('waitlistNotification'))).toEqual([]);
+  });
+
+  it('does NOT report `onDelete: "restrict"`', () => {
+    const text = schema('invoices').replace("onDelete: 'cascade'", "onDelete: 'restrict'");
+    expect(findings('db/destructive-cascade-unreviewed', 'packages/db/src/schema.ts', text)).toEqual([]);
+  });
+});
+
+describe('db/unbounded-tenant-select — reference data is read whole', () => {
+  it('does NOT report the amenity catalog', () => {
+    const text = `export async function amenityCatalog() {
+  return db.select({ key: amenity.key, label: amenity.label }).from(amenity).orderBy(amenity.category);
+}
+`;
+    expect(findings('db/unbounded-tenant-select', 'packages/trpc/src/routers/listings.ts', text)).toEqual([]);
+  });
+
+  it('DOES report a tenant table with no predicate and no limit', () => {
+    const text = `export async function listApplications() {
+  return db.select().from(applications);
+}
+`;
+    expect(findings('db/unbounded-tenant-select', 'packages/trpc/src/routers/applications.ts', text)).toEqual([2]);
+  });
+});
+
+describe('db/drizzle-raw-date-in-sql-template — never crash on a real Date', () => {
+  it('does NOT throw when a local Date is constructed (regression: crashed a run)', () => {
+    const text = `export async function f() {
+  const since = new Date();
+  return db.execute(sql\`SELECT 1 WHERE x > \${since.toISOString()}\`);
+}
+`;
+    expect(() => findings('db/drizzle-raw-date-in-sql-template', 'packages/db/src/x.ts', text)).not.toThrow();
+    expect(findings('db/drizzle-raw-date-in-sql-template', 'packages/db/src/x.ts', text)).toEqual([]);
+  });
+
+  it('DOES report a locally-constructed Date interpolated raw', () => {
+    const text = `export async function f() {
+  const since = new Date();
+  return db.execute(sql\`SELECT 1 WHERE x > \${since}\`);
+}
+`;
+    expect(findings('db/drizzle-raw-date-in-sql-template', 'packages/db/src/x.ts', text)).toEqual([3]);
+  });
+});
+
+describe('nextjs/missing-error-boundary — global-error.tsx counts', () => {
+  it('is silent when only global-error.tsx exists', () => {
+    // Real code: apps/web has app/global-error.tsx and no app/error.tsx.
+    const text = 'export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (<html lang="en"><body>{children}</body></html>);\n}\n';
+    const ctx = makeContext('apps/web/src/app/layout.tsx', text, repo({
+      files: ['apps/web/src/app/layout.tsx', 'apps/web/src/app/global-error.tsx'],
+    }));
+    const rule = ruleById('nextjs/missing-error-boundary');
+    expect(rule?.run(ctx)).toEqual([]);
+  });
+
+  it('DOES report when neither error.tsx nor global-error.tsx exists', () => {
+    const text = 'export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (<html lang="en"><body>{children}</body></html>);\n}\n';
+    const ctx = makeContext('apps/web/src/app/layout.tsx', text, repo({
+      files: ['apps/web/src/app/layout.tsx', 'apps/web/src/app/page.tsx'],
+    }));
+    const rule = ruleById('nextjs/missing-error-boundary');
+    expect(rule?.run(ctx).map((d) => d.line)).toEqual([1]);
   });
 });

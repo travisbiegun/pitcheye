@@ -14,6 +14,8 @@ import { vercelRules } from './rules/vercel.js';
 import { webhooksRules } from './rules/webhooks.js';
 import { inngestRules } from './rules/inngest.js';
 import { expoRules } from './rules/expo.js';
+import { dbDeepRules } from './rules/db-deep.js';
+import { nextjsDeepRules } from './rules/nextjs-deep.js';
 
 export const PACKS: readonly PackId[] = [
   'clerk',
@@ -23,10 +25,12 @@ export const PACKS: readonly PackId[] = [
   'webhooks',
   'inngest',
   'expo',
+  'db-deep',
+  'nextjs-deep',
 ] as const;
 
 /**
- * Packs implemented today — all seven, 38 rules (v0.2.0: v1.0 catalog + Pack 7).
+ * Packs implemented today — all nine, 58 rules (v0.3.0: v1.0 + Pack 7 + Packs 8-9).
  *
  * This list is what `pitcheye-check` runs by default. A pack id in `PACKS` with
  * no rules here is Planned and must stay visibly unimplemented rather than
@@ -40,6 +44,8 @@ export const IMPLEMENTED_PACKS: readonly PackId[] = [
   'webhooks',
   'inngest',
   'expo',
+  'db-deep',
+  'nextjs-deep',
 ] as const;
 
 const ALL_RULES: Rule[] = [
@@ -50,6 +56,8 @@ const ALL_RULES: Rule[] = [
   ...webhooksRules,
   ...inngestRules,
   ...expoRules,
+  ...dbDeepRules,
+  ...nextjsDeepRules,
 ];
 
 /**
@@ -71,10 +79,26 @@ export const RULE_ID_PREFIXES: Record<PackId, readonly string[]> = {
   // (`monorepo/*`): both are one defect family — the Expo app drifting from
   // the web app it shares a repository with.
   expo: ['expo', 'monorepo'],
+  // Packs 8-9 keep the `db/*` and `nextjs/*` namespaces: they are deeper rules
+  // about the same vendors, split into their own pack so a project can adopt
+  // the shallow gate first and the deep one after.
+  'db-deep': ['db'],
+  'nextjs-deep': ['nextjs'],
 };
 
-/** Pack that owns a rule id, or undefined when the namespace is unknown. */
+/**
+ * Pack that owns a rule id, or undefined when the namespace is unknown.
+ *
+ * EXACT rule ownership first, then the namespace as a fallback. Prefix-only
+ * resolution broke the moment two packs shared a namespace: `db/*` belongs to
+ * both `db` and `db-deep`, so whichever pack was listed first silently claimed
+ * every rule in the other — and the import-time uniqueness assertion then threw
+ * on a correct registration.
+ */
 export function packOfRuleId(ruleId: string): PackId | undefined {
+  const exact = ALL_RULES.find((r) => r.meta.ruleId === ruleId);
+  if (exact) return exact.meta.pack;
+
   const prefix = ruleId.split('/')[0] ?? '';
   for (const [pack, prefixes] of Object.entries(RULE_ID_PREFIXES) as Array<[PackId, readonly string[]]>) {
     if (prefixes.includes(prefix)) return pack;

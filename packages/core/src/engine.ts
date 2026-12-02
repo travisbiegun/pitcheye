@@ -32,6 +32,10 @@ const SCANNED_EXTENSIONS = new Set([
   '.cjs',
   '.sql',
   '.json',
+  // CI workflows: `db/drizzle-push-in-prod-ci` reads them, and discovery is the
+  // only place that decides a file exists at all.
+  '.yml',
+  '.yaml',
 ]);
 
 const SKIP_DIRS = new Set([

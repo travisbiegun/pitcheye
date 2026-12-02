@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "spec": "docs/RULE-CATALOG-V1-30.md + Pack 7 (expo)",
+  "version": "0.3.0",
+  "spec": "docs/RULE-CATALOG-V1-30.md + Pack 7 (expo) + Packs 8-9 (db-deep, nextjs-deep)",
   "packs": [
     "clerk",
     "supabase-auth",
@@ -8,10 +8,12 @@
     "vercel",
     "webhooks",
     "inngest",
-    "expo"
+    "expo",
+    "db-deep",
+    "nextjs-deep"
   ],
-  "ruleCount": 38,
-  "caseCount": 82,
+  "ruleCount": 58,
+  "caseCount": 122,
   "cases": [
     {
       "file": "clerk/unprotected-mutation/bad-route.ts",
@@ -665,6 +667,326 @@
       "file": "expo/missing-deep-link-scheme/good-app.json",
       "ruleId": "expo/missing-deep-link-scheme",
       "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/drizzle-raw-date-in-sql-template/bad-query.ts",
+      "ruleId": "db/drizzle-raw-date-in-sql-template",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "created_at > ${since}"
+    },
+    {
+      "file": "db-deep/drizzle-raw-date-in-sql-template/good-query.ts",
+      "ruleId": "db/drizzle-raw-date-in-sql-template",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/unbounded-tenant-select/bad-query.ts",
+      "ruleId": "db/unbounded-tenant-select",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "db.select().from(applications)"
+    },
+    {
+      "file": "db-deep/unbounded-tenant-select/good-query.ts",
+      "ruleId": "db/unbounded-tenant-select",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/destructive-cascade-unreviewed/bad-schema.ts",
+      "ruleId": "db/destructive-cascade-unreviewed",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "onDelete: 'cascade'"
+    },
+    {
+      "file": "db-deep/destructive-cascade-unreviewed/good-schema.ts",
+      "ruleId": "db/destructive-cascade-unreviewed",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/missing-fk-index/bad-schema.ts",
+      "ruleId": "db/missing-fk-index",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": ".references(() => orgs.id)"
+    },
+    {
+      "file": "db-deep/missing-fk-index/good-schema.ts",
+      "ruleId": "db/missing-fk-index",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/neon-websocket-missing-cleanup/bad-route.ts",
+      "ruleId": "db/neon-websocket-missing-cleanup",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "new Pool("
+    },
+    {
+      "file": "db-deep/neon-websocket-missing-cleanup/good-route.ts",
+      "ruleId": "db/neon-websocket-missing-cleanup",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/drizzle-push-in-prod-ci/bad-deploy.yml",
+      "ruleId": "db/drizzle-push-in-prod-ci",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 10,
+      "expectedSnippet": "drizzle-kit push"
+    },
+    {
+      "file": "db-deep/drizzle-push-in-prod-ci/good-deploy.yml",
+      "ruleId": "db/drizzle-push-in-prod-ci",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/supabase-storage-public-bucket-pii/bad-bucket.ts",
+      "ruleId": "db/supabase-storage-public-bucket-pii",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "public: true"
+    },
+    {
+      "file": "db-deep/supabase-storage-public-bucket-pii/good-bucket.ts",
+      "ruleId": "db/supabase-storage-public-bucket-pii",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/n-plus-one-loop-query/bad-loop.ts",
+      "ruleId": "db/n-plus-one-loop-query",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 9,
+      "expectedSnippet": "await db.select()"
+    },
+    {
+      "file": "db-deep/n-plus-one-loop-query/good-batch.ts",
+      "ruleId": "db/n-plus-one-loop-query",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/select-star-sensitive-columns/bad-route.ts",
+      "ruleId": "db/select-star-sensitive-columns",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 8,
+      "expectedSnippet": "getDb().select().from(users)"
+    },
+    {
+      "file": "db-deep/select-star-sensitive-columns/good-route.ts",
+      "ruleId": "db/select-star-sensitive-columns",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db-deep/migration-non-concurrent-index/bad-migration.sql",
+      "ruleId": "db/migration-non-concurrent-index",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 1,
+      "expectedSnippet": "CREATE INDEX idx_meetings_region_day"
+    },
+    {
+      "file": "db-deep/migration-non-concurrent-index/good-migration.sql",
+      "ruleId": "db/migration-non-concurrent-index",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/unawaited-params-or-headers/bad-page.tsx",
+      "ruleId": "nextjs/unawaited-params-or-headers",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 8,
+      "expectedSnippet": "(params as unknown"
+    },
+    {
+      "file": "nextjs-deep/unawaited-params-or-headers/good-page.tsx",
+      "ruleId": "nextjs/unawaited-params-or-headers",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/revalidate-in-get-or-render/bad-route.ts",
+      "ruleId": "nextjs/revalidate-in-get-or-render",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "revalidatePath('/browse')"
+    },
+    {
+      "file": "nextjs-deep/revalidate-in-get-or-render/good-route.ts",
+      "ruleId": "nextjs/revalidate-in-get-or-render",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/middleware-matcher-runs-on-static/bad-middleware.ts",
+      "ruleId": "nextjs/middleware-matcher-runs-on-static",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 16,
+      "expectedSnippet": "matcher: ['/(.*)']"
+    },
+    {
+      "file": "nextjs-deep/middleware-matcher-runs-on-static/good-middleware.ts",
+      "ruleId": "nextjs/middleware-matcher-runs-on-static",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/vercel-image-opt-unbounded/bad-next.config.ts",
+      "ruleId": "nextjs/vercel-image-opt-unbounded",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "hostname: '**'"
+    },
+    {
+      "file": "nextjs-deep/vercel-image-opt-unbounded/good-next.config.ts",
+      "ruleId": "nextjs/vercel-image-opt-unbounded",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/fetch-no-timeout-in-route/bad-route.ts",
+      "ruleId": "nextjs/fetch-no-timeout-in-route",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 4,
+      "expectedSnippet": "await fetch('https://partner.example.com/api/availability')"
+    },
+    {
+      "file": "nextjs-deep/fetch-no-timeout-in-route/good-route.ts",
+      "ruleId": "nextjs/fetch-no-timeout-in-route",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/open-redirect-callback/bad-route.ts",
+      "ruleId": "nextjs/open-redirect-callback",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "NextResponse.redirect(next)"
+    },
+    {
+      "file": "nextjs-deep/open-redirect-callback/good-route.ts",
+      "ruleId": "nextjs/open-redirect-callback",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/cors-wildcard-with-credentials/bad-route.ts",
+      "ruleId": "nextjs/cors-wildcard-with-credentials",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 8,
+      "expectedSnippet": "'Access-Control-Allow-Origin': '*'"
+    },
+    {
+      "file": "nextjs-deep/cors-wildcard-with-credentials/good-route.ts",
+      "ruleId": "nextjs/cors-wildcard-with-credentials",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/clerk-infinite-redirect-sign-in/bad-middleware.ts",
+      "ruleId": "nextjs/clerk-infinite-redirect-sign-in",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 13,
+      "expectedSnippet": "await auth.protect()"
+    },
+    {
+      "file": "nextjs-deep/clerk-infinite-redirect-sign-in/good-middleware.ts",
+      "ruleId": "nextjs/clerk-infinite-redirect-sign-in",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/robots-or-sitemap-staging-leak/bad-robots.ts",
+      "ruleId": "nextjs/robots-or-sitemap-staging-leak",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "my-app-staging.vercel.app"
+    },
+    {
+      "file": "nextjs-deep/robots-or-sitemap-staging-leak/good-robots.ts",
+      "ruleId": "nextjs/robots-or-sitemap-staging-leak",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "nextjs-deep/missing-error-boundary/bad-app/layout.tsx",
+      "ruleId": "nextjs/missing-error-boundary",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 1,
+      "expectedSnippet": "export default function RootLayout"
+    },
+    {
+      "file": "nextjs-deep/missing-error-boundary/good-app/layout.tsx",
+      "ruleId": "nextjs/missing-error-boundary",
+      "severity": "warn",
       "shouldTrigger": false,
       "expectedLine": null,
       "expectedSnippet": null

@@ -3,10 +3,10 @@
 Cross-stack guardrail gate, MCP server, and agent-debugging visibility platform for the `Vercel + Supabase/Neon + Drizzle + Clerk + UploadThing + Inngest + Expo` ecosystem.
 
 - **Approved Phase 1 Spec:** `docs/PHASE1-SPEC.md`
-- **Rule catalog (38 rules, 7 packs):** `docs/RULE-CATALOG-V1-30.md` + Pack 7 (`expo`)
-- **Synthetic fixtures (82 cases / 7 packs):** `fixtures/manifest.json`
+- **Rule catalog (58 rules, 9 packs):** `docs/RULE-CATALOG-V1-30.md` + Packs 7-9
+- **Synthetic fixtures (122 cases / 9 packs):** `fixtures/manifest.json`
 - **Packages:** `@pitcheye/core` (engine), `@pitcheye/check` (CLI), `@pitcheye/mcp` (stdio MCP server), `@pitcheye/web` (`pitcheye.dev`)
-- **Adapters:** `adapters/{claude-code,hermes,codex,cursor}` — four thin manifests over the same MCP server
+- **Plugins:** Claude Code, Grok Build, Hermes and Codex — this repo installs as a remote plugin on all four (`adapters/`), all over the same MCP server
 - **CI:** `action.yml` (composite GitHub Action) + `.github/workflows/{ci,code-scanning}.yml`
 
 ## pitcheye.dev (`apps/web`)
@@ -17,17 +17,17 @@ nothing is typed twice, so the docs cannot drift from the engine.
 
 | Route | What it is |
 | --- | --- |
-| `/` | hero + install tabs for all four hosts, live diagnostic panel, filterable 38-rule catalog, open-core pricing |
+| `/` | hero + install tabs for all four hosts, live diagnostic panel, filterable 58-rule catalog, open-core pricing |
 | `/rules` | the catalog index, grouped by pack |
 | `/rules/[slug]` | one statically generated page per rule — `whyItBreaks`, bad vs good, `suggestedFix`, copyable CLI + MCP JSON. Every `docsUrl` the engine emits resolves here |
-| `/.well-known/search` | machine index: site, MCP install, all 38 rules. `?q=` filters; `Accept: text/markdown` returns Markdown; `QUERY` (RFC 10008) is translated to GET in middleware because Next 400s unknown methods before any route module runs |
+| `/.well-known/search` | machine index: site, MCP install, all 58 rules. `?q=` filters; `Accept: text/markdown` returns Markdown; `QUERY` (RFC 10008) is translated to GET in middleware because Next 400s unknown methods before any route module runs |
 | `/sitemap.xml`, `/robots.txt` | every rule URL plus `/` and `/rules` |
 
 `Accept: text/markdown` on `/rules/<slug>` is negotiated in `src/middleware.ts`
 and served by `/api/md/rules/<slug>` — a Next page cannot change its own content
 type, and agents should not have to render React to read a rule.
 
-## Status: all 38 rules, all 7 packs (v0.2.0)
+## Status: all 58 rules, all 9 packs (v0.3.0)
 
 | Pack | Rules | Rules ids |
 | --- | --- | --- |
@@ -38,8 +38,10 @@ type, and agents should not have to render React to read a rule.
 | `webhooks` | 4 | `uploadthing/*`, `webhooks/*` |
 | `inngest` | 4 | `inngest/*` |
 | `expo` | 8 | `expo/*`, `monorepo/*` |
+| `db-deep` | 10 | `db/*` |
+| `nextjs-deep` | 10 | `nextjs/*` |
 
-**38 rules, 82/82 synthetic cases: 42 positive caught on the exact declared line, 40 negative with zero findings.**
+**58 rules, 122/122 synthetic cases: 62 positive caught on the exact declared line, 60 negative with zero findings.**
 A rule id is namespaced by the VENDOR the defect lives in, not by the pack that owns
 it — `nextjs/client-secret-leak` is a Vercel-platform problem and ships in the
 `vercel` pack, and Pack 7 spans `expo/*` (mobile runtime) and `monorepo/*` (the
@@ -126,7 +128,7 @@ Every finding carries the four things an agent needs to repair it in one turn:
 
 ## Dogfood benchmark
 
-Read-only scan of a 509-file production Next.js 15 + Expo 54 Turborepo, all 38 rules:
+Read-only scan of a 509-file production Next.js 15 + Expo 54 Turborepo, all 58 rules:
 
 ```
 node packages/cli/dist/index.js <repo> --json
@@ -161,7 +163,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./
         with:
-          packs: 'clerk,db'          # optional; empty runs all 38 rules
+          packs: 'clerk,db'          # optional; empty runs all 58 rules
           changed-only: 'true'       # default
           sarif-file: pitcheye.sarif # optional, for code scanning
 ```
