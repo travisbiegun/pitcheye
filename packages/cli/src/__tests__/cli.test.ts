@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { resolve } from 'node:path';
-import { allRules } from '@pitcheye/core';
+import { allRules, PACKS } from '@pitcheye/core';
 import { run } from '../index.js';
 import { parseArgs, ArgError } from '../args.js';
 
@@ -167,21 +167,39 @@ describe('single-file and stdout behaviour', () => {
     expect(report.findings[0]?.line).toBe(5);
   });
 
-  it('--list-rules prints the whole 30-rule catalog', async () => {
+  it('--list-rules prints the whole 38-rule catalog', async () => {
     await run(['--list-rules', '--json']);
     const parsed = JSON.parse(stdout()) as { rules: Array<{ ruleId: string; pack: string }> };
     // Assert against the registry, not a literal: a hardcoded count here is how
     // this test silently became wrong the moment pack 4 shipped.
     expect(parsed.rules.length).toBe(allRules().length);
-    expect(parsed.rules.length).toBe(30);
+    expect(parsed.rules.length).toBe(38);
     expect(new Set(parsed.rules.map((r) => r.pack))).toEqual(
-      new Set(['clerk', 'supabase-auth', 'db', 'vercel', 'webhooks', 'inngest']),
+      new Set(['clerk', 'supabase-auth', 'db', 'vercel', 'webhooks', 'inngest', 'expo']),
     );
   });
 
   it('--quiet prints one line only', async () => {
     await run([FIXTURES, '--pack', 'db', '--quiet']);
     expect(stdout().trim().split('\n').length).toBe(1);
+  });
+});
+
+describe('the pack list comes from the engine', () => {
+  it('accepts --pack expo (Pack 7)', async () => {
+    // A hardcoded KNOWN_PACKS made `--pack expo` a usage error the moment Pack 7
+    // shipped. Derive it from the registry and this can never regress.
+    const { exitCode } = await run([FIXTURES, '--pack', 'expo', '--json']);
+    expect(exitCode).toBe(1); // the expo fixtures contain errors, by design
+    const report = JSON.parse(stdout()) as { findings: Array<{ pack: string }> };
+    expect(report.findings.length).toBeGreaterThan(0);
+    expect(new Set(report.findings.map((f) => f.pack))).toEqual(new Set(['expo']));
+  });
+
+  it('accepts every registered pack name', () => {
+    for (const pack of PACKS) {
+      expect(() => parseArgs(['--pack', pack])).not.toThrow();
+    }
   });
 });
 

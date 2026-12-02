@@ -13,6 +13,7 @@ import { dbRules } from './rules/db.js';
 import { vercelRules } from './rules/vercel.js';
 import { webhooksRules } from './rules/webhooks.js';
 import { inngestRules } from './rules/inngest.js';
+import { expoRules } from './rules/expo.js';
 
 export const PACKS: readonly PackId[] = [
   'clerk',
@@ -21,10 +22,11 @@ export const PACKS: readonly PackId[] = [
   'vercel',
   'webhooks',
   'inngest',
+  'expo',
 ] as const;
 
 /**
- * Packs implemented today — all six, 30 rules (the complete v1.0 catalog).
+ * Packs implemented today — all seven, 38 rules (v0.2.0: v1.0 catalog + Pack 7).
  *
  * This list is what `pitcheye-check` runs by default. A pack id in `PACKS` with
  * no rules here is Planned and must stay visibly unimplemented rather than
@@ -37,6 +39,7 @@ export const IMPLEMENTED_PACKS: readonly PackId[] = [
   'vercel',
   'webhooks',
   'inngest',
+  'expo',
 ] as const;
 
 const ALL_RULES: Rule[] = [
@@ -46,6 +49,7 @@ const ALL_RULES: Rule[] = [
   ...vercelRules,
   ...webhooksRules,
   ...inngestRules,
+  ...expoRules,
 ];
 
 /**
@@ -63,6 +67,10 @@ export const RULE_ID_PREFIXES: Record<PackId, readonly string[]> = {
   vercel: ['vercel', 'nextjs'],
   webhooks: ['uploadthing', 'webhooks'],
   inngest: ['inngest'],
+  // Pack 7 spans the mobile runtime (`expo/*`) and the shared-code seam
+  // (`monorepo/*`): both are one defect family — the Expo app drifting from
+  // the web app it shares a repository with.
+  expo: ['expo', 'monorepo'],
 };
 
 /** Pack that owns a rule id, or undefined when the namespace is unknown. */

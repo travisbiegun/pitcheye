@@ -6,7 +6,17 @@
  * flags are a hard error (exit 2) — silently ignoring `--packs clerk` (typo for
  * `--pack`) would make a gate pass that never ran the packs anyone asked for.
  */
+import { PACKS } from '@pitcheye/core';
+
 export type OutputFormat = 'text' | 'json' | 'sarif';
+
+/**
+ * The pack list is READ FROM THE ENGINE, never typed.
+ *
+ * A hardcoded copy here made `--pack expo` a usage error the moment Pack 7
+ * shipped — the gate would have refused to run the pack it had just gained.
+ */
+export const KNOWN_PACKS: readonly string[] = PACKS;
 
 export type Args = {
   path: string;
@@ -31,7 +41,7 @@ USAGE
 OPTIONS
   --json                machine-readable findings (the agent contract)
   --sarif               SARIF v2.1.0 for GitHub code scanning
-  --pack <a,b>          only run these packs (clerk, supabase-auth, db)
+  --pack <a,b>          only run these packs (${KNOWN_PACKS.join(', ')})
   --changed-only        analyse only files changed vs HEAD (git diff)
   --ci                  CI mode: no colour, no source excerpts
   --ignore <glob>       skip a repo-relative path (repeatable)
@@ -50,8 +60,6 @@ EXAMPLES
   pitcheye-check . --json --changed-only
   pitcheye-check . --sarif > pitcheye.sarif
 `;
-
-export const KNOWN_PACKS = ['clerk', 'supabase-auth', 'db', 'vercel', 'webhooks', 'inngest'] as const;
 
 export function parseArgs(argv: string[]): Args {
   const args: Args = {

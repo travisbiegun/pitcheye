@@ -9,7 +9,14 @@
 
 export type Severity = 'error' | 'warn' | 'info';
 
-export type PackId = 'clerk' | 'supabase-auth' | 'db' | 'vercel' | 'webhooks' | 'inngest';
+export type PackId =
+  | 'clerk'
+  | 'supabase-auth'
+  | 'db'
+  | 'vercel'
+  | 'webhooks'
+  | 'inngest'
+  | 'expo';
 
 /** The agent-first output contract (identical for CLI, MCP and GitHub Check). */
 export type Finding = {

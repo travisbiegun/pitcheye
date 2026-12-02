@@ -42,7 +42,15 @@ type Manifest = {
 };
 
 // All six packs, all 30 rules — the complete v1.0 catalog.
-const SPRINT_PACKS: PackId[] = ['clerk', 'supabase-auth', 'db', 'vercel', 'webhooks', 'inngest'];
+const SPRINT_PACKS: PackId[] = [
+  'clerk',
+  'supabase-auth',
+  'db',
+  'vercel',
+  'webhooks',
+  'inngest',
+  'expo',
+];
 const manifest = JSON.parse(readFileSync(resolve(FIXTURES_DIR, 'manifest.json'), 'utf8')) as Manifest;
 
 /** Cases for the packs this sprint implements. */
@@ -80,9 +88,9 @@ function hitsFor(c: ManifestCase): Finding[] {
 }
 
 describe('fixture manifest integrity', () => {
-  it('covers all 30 rules of the v1.0 catalog', () => {
+  it('covers all 38 rules of the v0.2.0 catalog', () => {
     const covered = new Set(sprintCases.map((c) => c.ruleId));
-    expect(covered.size).toBe(30);
+    expect(covered.size).toBe(38);
     for (const ruleId of covered) {
       const group = sprintCases.filter((c) => c.ruleId === ruleId);
       expect(group.some((c) => c.shouldTrigger), `${ruleId} has no positive case`).toBe(true);
@@ -95,9 +103,9 @@ describe('fixture manifest integrity', () => {
     }
   });
 
-  it('has the full 63-case catalog', () => {
-    expect(sprintCases.length).toBe(63);
-    expect(manifest.cases.length).toBe(63);
+  it('has the full 82-case catalog', () => {
+    expect(sprintCases.length).toBe(82);
+    expect(manifest.cases.length).toBe(82);
   });
 
   it('the engine registers exactly the rules the manifest describes', () => {

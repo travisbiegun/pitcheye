@@ -11,6 +11,9 @@
  * catalog's contract; this one is the memory of what a real repo taught us.
  */
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { TOOL_VERSION } from '../serializer.js';
 import { makeContext } from '../engine.js';
 import { allRules, packOfRuleId, ruleById } from '../registry.js';
 import type { PackId, RepoFacts, Rule } from '../types.js';
@@ -407,12 +410,23 @@ describe('inngest/missing-retry-or-idempotency — either knob is a policy', () 
   });
 });
 
-describe('pack 4-6 catalog shape', () => {
-  it('registers exactly 30 rules across 6 packs', () => {
+describe('catalog shape', () => {
+  it('TOOL_VERSION matches the published package version', () => {
+    // The version is stamped into every SARIF log and every MCP handshake; a
+    // stale copy is how a release reports itself as the previous one.
+    const pkg = JSON.parse(
+      // __dirname is packages/core/src/__tests__ → the core package.json
+      readFileSync(resolve(__dirname, '../../package.json'), 'utf8'),
+    ) as { version: string };
+    expect(TOOL_VERSION).toBe(pkg.version);
+    expect(pkg.version).toBe('0.2.0');
+  });
+
+  it('registers exactly 38 rules across 7 packs', () => {
     const rules = allRules();
-    expect(rules.length).toBe(30);
+    expect(rules.length).toBe(38);
     const packs = new Set(rules.map((r) => r.meta.pack));
-    expect(packs.size).toBe(6);
+    expect(packs.size).toBe(7);
   });
 
   it('resolves the nextjs/uploadthing namespaces to their owning packs', () => {
@@ -420,5 +434,176 @@ describe('pack 4-6 catalog shape', () => {
     expect(packOfRuleId('uploadthing/missing-size-or-mime-limit')).toBe('webhooks');
     expect(packOfRuleId('db/per-request-client')).toBe('db');
     expect(packOfRuleId('nonsense/rule')).toBeUndefined();
+  });
+});
+
+/* =========================================================================
+ * Pack 7 (expo) — classes the 38-rule dogfood run surfaced on a real
+ * Expo 54 + Next 15 Turborepo.
+ * ========================================================================= */
+
+describe('expo/localhost-hardcoded-api — the dev-fallback resolver is correct', () => {
+  it('does NOT report a localhost literal inside a test file', () => {
+    const text = `vi.mock('../lib/trpc-provider', () => ({
+  resolveWebAppUrl: () => 'http://localhost:3000',
+}));
+`;
+    expect(findings('expo/localhost-hardcoded-api', 'apps/mobile/__tests__/x.test.tsx', text)).toEqual([]);
+  });
+
+  it('does NOT report the localhost fallback when the module resolves a real base from env', () => {
+    // The canonical Expo pattern: derive the LAN host from hostUri, fall back to
+    // localhost in development, and read EXPO_PUBLIC_API_URL for everything else.
+    const text = `function resolveApiUrl(): string {
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (hostUri) {
+    const host = hostUri.split('/')[0]?.split(':')[0];
+    if (host) return \`http://\${host}:3000\`;
+  }
+  const explicit = process.env.EXPO_PUBLIC_API_URL;
+  if (explicit) return explicit;
+  return 'http://localhost:3000';
+}
+`;
+    expect(findings('expo/localhost-hardcoded-api', 'apps/mobile/lib/trpc-provider.tsx', text)).toEqual([]);
+  });
+
+  it('DOES report a localhost literal that is the only base URL in the module', () => {
+    const text = `export async function fetchListings() {
+  const res = await fetch('http://localhost:3000/api/trpc/listing.list');
+  return res.json();
+}
+`;
+    expect(findings('expo/localhost-hardcoded-api', 'apps/mobile/lib/api.ts', text)).toEqual([2]);
+  });
+
+  it('ignores localhost in web code (the browser is the host there)', () => {
+    const text = `export const url = 'http://localhost:3000/api/health';\n`;
+    expect(findings('expo/localhost-hardcoded-api', 'apps/web/src/lib/probe.ts', text)).toEqual([]);
+  });
+});
+
+describe('expo/clerk-token-cache-missing — tokenCache is an Expo-only prop', () => {
+  const layout = (extra: string): string => `import { ClerkProvider } from '@clerk/clerk-expo';
+export default function RootLayout() {
+  return (
+    <ClerkProvider publishableKey={key}${extra}>
+      <Slot />
+    </ClerkProvider>
+  );
+}
+`;
+
+  it('DOES report an Expo <ClerkProvider> with no tokenCache', () => {
+    expect(findings('expo/clerk-token-cache-missing', 'apps/mobile/app/_layout.tsx', layout(''))).toEqual([4]);
+  });
+
+  it('does NOT report the Next.js <ClerkProvider> (no such prop exists there)', () => {
+    // Real code: apps/web/src/app/layout.tsx renders <ClerkProvider
+    // appearance={…}>; there is no tokenCache on @clerk/nextjs, so this rule
+    // must not run on web at all.
+    const text = `import { ClerkProvider } from '@clerk/nextjs';
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ClerkProvider appearance={{ layout: {} }}>
+      <html lang="en">{children}</html>
+    </ClerkProvider>
+  );
+}
+`;
+    expect(findings('expo/clerk-token-cache-missing', 'apps/web/src/app/layout.tsx', text)).toEqual([]);
+  });
+
+  it('does NOT report a mobile layout that passes tokenCache', () => {
+    expect(findings('expo/clerk-token-cache-missing', 'apps/mobile/app/_layout.tsx', layout(' tokenCache={tokenCache}'))).toEqual([]);
+  });
+});
+
+describe('expo/missing-deep-link-scheme — report the shipping blocker first', () => {
+  it('does NOT report a missing scheme while the bundle identifier is also missing', () => {
+    // One defect, one finding: an app.json that cannot be submitted at all has
+    // a bigger problem than its deep links, and that is eas-preflight-config's.
+    const text = `{
+  "expo": {
+    "name": "SoberKey",
+    "slug": "soberkey",
+    "ios": { "supportsTablet": false },
+    "android": { "adaptiveIcon": {} }
+  }
+}
+`;
+    expect(findings('expo/missing-deep-link-scheme', 'apps/mobile/app.json', text)).toEqual([]);
+    expect(findings('expo/eas-preflight-config', 'apps/mobile/app.json', text)).toEqual([5]);
+  });
+
+  it('DOES report a shippable app.json with no scheme', () => {
+    const text = `{
+  "expo": {
+    "name": "SoberKey",
+    "slug": "soberkey",
+    "ios": { "bundleIdentifier": "com.pitcheye.soberkey" },
+    "android": { "package": "com.pitcheye.soberkey" }
+  }
+}
+`;
+    expect(findings('expo/missing-deep-link-scheme', 'apps/mobile/app.json', text)).toEqual([4]);
+  });
+});
+
+describe('expo/eas-preflight-config — profiles are not all production', () => {
+  const eas = (previewUrl: string, productionUrl: string): string => `{
+  "build": {
+    "preview": { "env": { "EXPO_PUBLIC_API_URL": "${previewUrl}" } },
+    "production": { "env": { "EXPO_PUBLIC_API_URL": "${productionUrl}" } }
+  }
+}
+`;
+
+  it('does NOT report staging in the preview profile', () => {
+    expect(
+      findings('expo/eas-preflight-config', 'apps/mobile/eas.json', eas('https://staging.example.vercel.app', 'https://www.example.com')),
+    ).toEqual([]);
+  });
+
+  it('DOES report staging in the production profile, anchored on that line', () => {
+    const lines = findings(
+      'expo/eas-preflight-config',
+      'apps/mobile/eas.json',
+      eas('https://staging.example.vercel.app', 'https://staging.example.vercel.app'),
+    );
+    expect(lines).toEqual([4]);
+  });
+
+  it('DOES report a .vercel.app host in production (a preview deployment)', () => {
+    expect(
+      findings('expo/eas-preflight-config', 'apps/mobile/eas.json', eas('https://x.com', 'https://sober-stays-git-x.vercel.app')),
+    ).toEqual([4]);
+  });
+});
+
+describe('monorepo/public-env-skew — one finding per defect class', () => {
+  it('reports a secret behind EXPO_PUBLIC_ once, naming the others', () => {
+    const text = `export const env = {
+  apiUrl: process.env.EXPO_PUBLIC_API_URL!,
+  clerkSecret: process.env.EXPO_PUBLIC_CLERK_SECRET_KEY!,
+  serviceRole: process.env.EXPO_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+};
+`;
+    expect(findings('monorepo/public-env-skew', 'apps/mobile/lib/env.ts', text)).toEqual([3]);
+  });
+
+  it('does NOT treat anon / publishable keys as secrets', () => {
+    const text = `export const env = {
+  anon: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
+  publishable: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!,
+};
+`;
+    expect(findings('monorepo/public-env-skew', 'apps/mobile/lib/env.ts', text)).toEqual([]);
+  });
+
+  it('never runs on web code, where NEXT_PUBLIC_ is the correct prefix', () => {
+    const text = `export const cfg = { url: process.env.NEXT_PUBLIC_API_URL };
+`;
+    expect(findings('monorepo/public-env-skew', 'apps/web/src/lib/config.ts', text)).toEqual([]);
   });
 });
