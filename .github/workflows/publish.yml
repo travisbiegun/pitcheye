@@ -43,10 +43,28 @@ jobs:
           pnpm test
 
       - name: Publish @pitcheye/core
-        run: pnpm --filter @pitcheye/core publish --access public --provenance --no-git-checks
+        run: |
+          VER=$(node -p "require('./packages/core/package.json').version")
+          if npm view "@pitcheye/core@${VER}" version >/dev/null 2>&1; then
+            echo "@pitcheye/core@${VER} already published — skipping"
+          else
+            pnpm --filter @pitcheye/core publish --access public --provenance --no-git-checks
+          fi
 
       - name: Publish @pitcheye/check
-        run: pnpm --filter @pitcheye/check publish --access public --provenance --no-git-checks
+        run: |
+          VER=$(node -p "require('./packages/cli/package.json').version")
+          if npm view "@pitcheye/check@${VER}" version >/dev/null 2>&1; then
+            echo "@pitcheye/check@${VER} already published — skipping"
+          else
+            pnpm --filter @pitcheye/check publish --access public --provenance --no-git-checks
+          fi
 
       - name: Publish @pitcheye/mcp
-        run: pnpm --filter @pitcheye/mcp publish --access public --provenance --no-git-checks
+        run: |
+          VER=$(node -p "require('./packages/mcp/package.json').version")
+          if npm view "@pitcheye/mcp@${VER}" version >/dev/null 2>&1; then
+            echo "@pitcheye/mcp@${VER} already published — skipping"
+          else
+            pnpm --filter @pitcheye/mcp publish --access public --provenance --no-git-checks
+          fi
