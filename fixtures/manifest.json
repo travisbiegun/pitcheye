@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "spec": "docs/RULE-CATALOG-V1-30.md + Pack 7 (expo) + Packs 8-9 (db-deep, nextjs-deep)",
+  "version": "0.4.0",
+  "spec": "docs/RULE-CATALOG-V1-30.md + Packs 7-10",
   "packs": [
     "clerk",
     "supabase-auth",
@@ -10,10 +10,11 @@
     "inngest",
     "expo",
     "db-deep",
-    "nextjs-deep"
+    "nextjs-deep",
+    "integrations"
   ],
-  "ruleCount": 58,
-  "caseCount": 122,
+  "ruleCount": 66,
+  "caseCount": 138,
   "cases": [
     {
       "file": "clerk/unprotected-mutation/bad-route.ts",
@@ -986,6 +987,134 @@
     {
       "file": "nextjs-deep/missing-error-boundary/good-app/layout.tsx",
       "ruleId": "nextjs/missing-error-boundary",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/resend-silent-missing-key-fallback/bad-mailer.ts",
+      "ruleId": "resend/silent-missing-key-fallback",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 15,
+      "expectedSnippet": "return NextResponse.json({ ok: true, skipped: true }, { status: 200 });"
+    },
+    {
+      "file": "integrations/resend-silent-missing-key-fallback/good-mailer.ts",
+      "ruleId": "resend/silent-missing-key-fallback",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/resend-unverified-from-domain/bad-send.ts",
+      "ruleId": "resend/unverified-from-domain",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "onboarding@resend.dev"
+    },
+    {
+      "file": "integrations/resend-unverified-from-domain/good-send.ts",
+      "ruleId": "resend/unverified-from-domain",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/stripe-missing-idempotency-key/bad-payout.ts",
+      "ruleId": "stripe/missing-idempotency-key",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "stripe.transfers.create("
+    },
+    {
+      "file": "integrations/stripe-missing-idempotency-key/good-payout.ts",
+      "ruleId": "stripe/missing-idempotency-key",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/stripe-client-trusted-price/bad-checkout.ts",
+      "ruleId": "stripe/client-trusted-price",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 17,
+      "expectedSnippet": "unit_amount: body.amount"
+    },
+    {
+      "file": "integrations/stripe-client-trusted-price/good-checkout.ts",
+      "ruleId": "stripe/client-trusted-price",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/ai-missing-max-tokens-or-steps/bad-agent.ts",
+      "ruleId": "ai/missing-max-tokens-or-steps",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 4,
+      "expectedSnippet": "return generateText({"
+    },
+    {
+      "file": "integrations/ai-missing-max-tokens-or-steps/good-agent.ts",
+      "ruleId": "ai/missing-max-tokens-or-steps",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/ai-prompt-injection-untagged-user-input/bad-prompt.ts",
+      "ruleId": "ai/prompt-injection-untagged-user-input",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "system: `You are a compliance reviewer."
+    },
+    {
+      "file": "integrations/ai-prompt-injection-untagged-user-input/good-prompt.ts",
+      "ruleId": "ai/prompt-injection-untagged-user-input",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/inngest-event-payload-unvalidated/bad-fn.ts",
+      "ruleId": "inngest/event-payload-unvalidated",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "event.data.email"
+    },
+    {
+      "file": "integrations/inngest-event-payload-unvalidated/good-fn.ts",
+      "ruleId": "inngest/event-payload-unvalidated",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "integrations/uploadthing-missing-client-error-handler/bad-uploader.tsx",
+      "ruleId": "uploadthing/missing-client-error-handler",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "<UploadDropzone"
+    },
+    {
+      "file": "integrations/uploadthing-missing-client-error-handler/good-uploader.tsx",
+      "ruleId": "uploadthing/missing-client-error-handler",
       "severity": "warn",
       "shouldTrigger": false,
       "expectedLine": null,

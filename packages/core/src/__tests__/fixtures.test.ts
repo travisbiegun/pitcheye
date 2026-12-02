@@ -52,6 +52,7 @@ const SPRINT_PACKS: PackId[] = [
   'expo',
   'db-deep',
   'nextjs-deep',
+  'integrations',
 ];
 const manifest = JSON.parse(readFileSync(resolve(FIXTURES_DIR, 'manifest.json'), 'utf8')) as Manifest;
 
@@ -90,9 +91,9 @@ function hitsFor(c: ManifestCase): Finding[] {
 }
 
 describe('fixture manifest integrity', () => {
-  it('covers all 58 rules of the v0.3.0 catalog', () => {
+  it('covers all 66 rules of the v0.4.0 catalog', () => {
     const covered = new Set(sprintCases.map((c) => c.ruleId));
-    expect(covered.size).toBe(58);
+    expect(covered.size).toBe(66);
     for (const ruleId of covered) {
       const group = sprintCases.filter((c) => c.ruleId === ruleId);
       expect(group.some((c) => c.shouldTrigger), `${ruleId} has no positive case`).toBe(true);
@@ -105,9 +106,9 @@ describe('fixture manifest integrity', () => {
     }
   });
 
-  it('has the full 122-case catalog', () => {
-    expect(sprintCases.length).toBe(122);
-    expect(manifest.cases.length).toBe(122);
+  it('has the full 138-case catalog', () => {
+    expect(sprintCases.length).toBe(138);
+    expect(manifest.cases.length).toBe(138);
   });
 
   it('the engine registers exactly the rules the manifest describes', () => {

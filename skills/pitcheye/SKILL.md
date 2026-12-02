@@ -1,58 +1,90 @@
 ---
 name: pitcheye
-description: "Use before claiming a cross-stack change is complete: 58 deterministic guardrails for Next.js, Drizzle, Supabase, Clerk, UploadThing, Inngest and Expo."
-version: 0.3.0
+description: "Catch cross-stack bugs before claiming a change is done: 66 deterministic rules for Next.js, Drizzle, Supabase, Clerk, Stripe, Resend, UploadThing, Inngest and Expo."
+version: 0.4.0
 author: PitchEye LLC
 license: MIT
 platforms: [macos, linux]
 metadata:
   hermes:
-    tags: [guardrails, static-analysis, nextjs, supabase, clerk, expo, mcp]
+    tags: [guardrails, static-analysis, nextjs, supabase, clerk, stripe, expo]
+    install: npx skills add travisbiegun/pitcheye
 ---
 
-# PitchEye guardrails
+# PitchEye
 
-Shared by every host that loads this repo as a plugin (Grok Build, Hermes,
-Codex). The tools come from the `pitcheye` MCP server (`npx -y @pitcheye/mcp`);
-this skill is the workflow around them.
+66 deterministic rules over one local CLI. No credentials, no network, no
+telemetry: the analysis is a static pass over your working tree, so it is safe to
+run on any checkout, in any agent, at any time.
+
+Works identically in Hermes, Claude Code, Codex and Grok Build — this skill is
+the workflow; the CLI (optionally with an MCP server) is the tool.
 
 ## When to use
 
-Before saying a change is done, and whenever a change touches: auth or session
-state, a database client, RLS or a migration, a webhook, a cron or
-`maxDuration`, an Inngest function, or the Expo app and its shared code.
+Before you say a change is complete, and specifically when the diff touches:
 
-## The loop — do not skip step 4
+- auth, sessions, or a role/permission check
+- a database client, query, migration, or RLS policy
+- a webhook, cron, `maxDuration`, or an Inngest function
+- Stripe (amounts, transfers, idempotency), Resend (sender domain), the AI SDK
+  (token/step ceilings, prompt construction), UploadThing
+- the Expo app, or code shared between it and the web app
 
-1. `check_diff({ path: "." })` — only what you touched.
-   `check_repo({ path: "." })` when you need the whole tree (slower, still <4s).
-2. `explain_rule({ ruleId })` — read `whyItBreaks` and the `bad`/`good` pair
-   BEFORE editing. The pair is the fix; the message is not the fix.
-3. Apply the change the code pair shows. Fix the shape (lifetime, trust
-   boundary, state predicate), not the symptom.
-4. `verify_fix({ path: ".", ruleIds: [...] })` → returns `{ passed }`.
-   Never report success without `passed: true`.
-5. Re-run `check_repo` once: a fix for one rule must not trip another.
+## The loop
 
-## What each tool is for
+```bash
+npx -y @pitcheye/check --changed-only --json
+```
 
-| Tool | Use it when |
-| --- | --- |
-| `check_repo` | full audit of a repo or subtree |
-| `check_diff` | a PR, or "what did I just change" |
-| `explain_rule` | before editing; also with no `ruleId` for the 58-rule catalogue |
-| `verify_fix` | immediately after a fix — the boolean that closes the loop |
+1. Run it. `--changed-only` scopes to your diff; drop the flag for the whole repo
+   (still under 4s on a 500-file monorepo). Exit `1` means at least one `error`.
+2. For each finding, read `whyItBreaks` and `suggestedFix`. They are complete —
+   you should not need the docs. For the bad/good pair, `explain_rule({ ruleId })`
+   returns the same content plus a code example of each.
+3. Fix the shape the rule names: connection lifetime, trust boundary, tenant
+   predicate, awaited Promise, server-side price. Not the symptom.
+4. Re-run the same command. **Do not report success until it exits 0**, or the
+   only remaining findings are ones you annotated deliberately.
 
-## Suppressing a finding
+Optional, when the MCP server is available
+(`claude mcp add pitcheye -- npx -y @pitcheye/mcp`):
+
+- `check_repo({ path, changedOnly })` — the same scan, structured.
+- `check_diff({ path, baseRef })` — what a PR gate sees.
+- `explain_rule({ ruleId })` — failure mode + bad/good pair + docs link.
+- `verify_fix({ path, ruleIds })` → `{ passed }` — the boolean that closes the loop.
+
+Without MCP the CLI is enough: `--json` returns the same findings.
+
+## Reading a finding
+
+```json
+{
+  "ruleId": "db/per-request-client",
+  "pack": "db",
+  "severity": "error",
+  "file": "apps/web/src/app/api/x/route.ts",
+  "line": 6,
+  "message": "…",
+  "whyItBreaks": "the production failure",
+  "suggestedFix": "the edit",
+  "docsUrl": "https://pitcheye.dev/rules/db-per-request-client"
+}
+```
+
+## Suppressing
 
 `// pitcheye-allow: <ruleId>` on the finding line or the line above, **with a
 reason**. `// pitcheye-allow-file: <pack>` in the first five lines.
 
 An intentionally public endpoint (a waitlist form, a referral submission) is a
-true positive: annotate it and move on. Never weaken a rule to make a gate pass.
+true positive — annotate it and continue. Never weaken or disable a rule to make
+a gate pass.
 
-## Reading a finding
+## Scope it when the repo is not one of these stacks
 
-Every finding carries `ruleId`, `pack`, `severity`, `file`, `line`, `message`,
-`whyItBreaks`, `suggestedFix`, `docsUrl`. If you are about to open the docs,
-call `explain_rule` instead — it returns the same content with a code pair.
+`--pack clerk,db` limits the run. Packs: `clerk`, `supabase-auth`, `db`,
+`vercel`, `webhooks`, `inngest`, `expo`, `db-deep`, `nextjs-deep`,
+`integrations`. An unknown pack name exits `2` rather than silently running the
+defaults.

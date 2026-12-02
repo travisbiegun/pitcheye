@@ -1,33 +1,54 @@
 # PitchEye NextGen (`pitcheye.dev`)
 
-Cross-stack guardrail gate, MCP server, and agent-debugging visibility platform for the `Vercel + Supabase/Neon + Drizzle + Clerk + UploadThing + Inngest + Expo` ecosystem.
+**66 deterministic cross-stack rules** for `Next.js + Drizzle + Supabase + Clerk + Stripe + Resend + UploadThing + Inngest + Expo`. One static pass over your working tree: no credentials, no network, no telemetry. Ships as an **Agent Skill**, a **CLI**, and an **MCP server** — the same 66 rules in all three.
+
+## Install
+
+| Channel | Command | Use it for |
+| --- | --- | --- |
+| **Agent Skill** | `npx skills add travisbiegun/pitcheye` | any agent that reads `SKILL.md` (Hermes, Claude Code, Codex, Grok Build) |
+| **Hermes** | `hermes skills install travisbiegun/pitcheye` | the same skill via the Hermes hub |
+| **CLI** | `npx @pitcheye/check` | local gate, CI, pre-commit, SARIF |
+| **MCP** | `npx -y @pitcheye/mcp` | typed tools inside an agent session |
+
+```bash
+npx -y @pitcheye/check --changed-only --json     # the loop an agent runs
+npx @pitcheye/check . --sarif > pitcheye.sarif    # GitHub code scanning
+claude mcp add pitcheye -- npx -y @pitcheye/mcp   # optional MCP tools
+```
+
+The skill is the workflow, the CLI is the tool: `skills/pitcheye/SKILL.md` tells
+an agent to run the CLI, read `whyItBreaks`/`suggestedFix` off each finding, fix
+the shape, and re-run until it exits 0. The MCP server adds `explain_rule` (with
+a bad/good code pair) and `verify_fix` (returns `{ passed }`) for agents that
+prefer structured tools.
 
 - **Approved Phase 1 Spec:** `docs/PHASE1-SPEC.md`
-- **Rule catalog (58 rules, 9 packs):** `docs/RULE-CATALOG-V1-30.md` + Packs 7-9
-- **Synthetic fixtures (122 cases / 9 packs):** `fixtures/manifest.json`
-- **Packages:** `@pitcheye/core` (engine), `@pitcheye/check` (CLI), `@pitcheye/mcp` (stdio MCP server), `@pitcheye/web` (`pitcheye.dev`)
-- **Plugins:** Claude Code, Grok Build, Hermes and Codex — this repo installs as a remote plugin on all four (`adapters/`), all over the same MCP server
+- **Rule catalog (66 rules, 10 packs):** `docs/RULE-CATALOG-V1-30.md` + Packs 7-10
+- **Synthetic fixtures (138 cases / 10 packs):** `fixtures/manifest.json`
+- **Packages:** `@pitcheye/core` (engine), `@pitcheye/check` (CLI), `@pitcheye/mcp` (stdio MCP server)
+- **Also a plugin:** Claude Code, Grok Build, Hermes and Codex can load this repo directly (`adapters/`, `.grok-plugin/`, `.mcp.json`) — the skill and the MCP server are identical either way
 - **CI:** `action.yml` (composite GitHub Action) + `.github/workflows/{ci,code-scanning}.yml`
 
-## pitcheye.dev (`apps/web`)
+## Rule docs (`pitcheye.dev`)
 
-Next.js 15 App Router, built from `docs/design/*`. Every number, slug, severity
-and paragraph is read from the live `@pitcheye/core` registry at build time —
-nothing is typed twice, so the docs cannot drift from the engine.
+Every rule resolves at `https://pitcheye.dev/rules/<slug>`, generated from this
+engine's registry at build time — nothing is typed twice, so the docs cannot
+drift from the code. The surfaces an agent can rely on:
 
 | Route | What it is |
 | --- | --- |
-| `/` | hero + install tabs for all four hosts, live diagnostic panel, filterable 58-rule catalog, open-core pricing |
+| `/` | hero + install tabs for all four hosts, live diagnostic panel, filterable 66-rule catalog, open-core pricing |
 | `/rules` | the catalog index, grouped by pack |
 | `/rules/[slug]` | one statically generated page per rule — `whyItBreaks`, bad vs good, `suggestedFix`, copyable CLI + MCP JSON. Every `docsUrl` the engine emits resolves here |
-| `/.well-known/search` | machine index: site, MCP install, all 58 rules. `?q=` filters; `Accept: text/markdown` returns Markdown; `QUERY` (RFC 10008) is translated to GET in middleware because Next 400s unknown methods before any route module runs |
+| `/.well-known/search` | machine index: site, MCP install, all 66 rules. `?q=` filters; `Accept: text/markdown` returns Markdown; `QUERY` (RFC 10008) is translated to GET in middleware because Next 400s unknown methods before any route module runs |
 | `/sitemap.xml`, `/robots.txt` | every rule URL plus `/` and `/rules` |
 
-`Accept: text/markdown` on `/rules/<slug>` is negotiated in `src/middleware.ts`
-and served by `/api/md/rules/<slug>` — a Next page cannot change its own content
-type, and agents should not have to render React to read a rule.
+`Accept: text/markdown` on `/rules/<slug>` returns the rule as Markdown, and
+`/.well-known/search` is the whole catalogue as one JSON document — an agent
+should never have to render a page to read a rule.
 
-## Status: all 58 rules, all 9 packs (v0.3.0)
+## Status: all 66 rules, all 10 packs (v0.4.0)
 
 | Pack | Rules | Rules ids |
 | --- | --- | --- |
@@ -40,12 +61,15 @@ type, and agents should not have to render React to read a rule.
 | `expo` | 8 | `expo/*`, `monorepo/*` |
 | `db-deep` | 10 | `db/*` |
 | `nextjs-deep` | 10 | `nextjs/*` |
+| `integrations` | 8 | `resend/*`, `stripe/*`, `ai/*`, `inngest/*`, `uploadthing/*` |
 
-**58 rules, 122/122 synthetic cases: 62 positive caught on the exact declared line, 60 negative with zero findings.**
+**66 rules, 138/138 synthetic cases: 70 positive caught on the exact declared line, 68 negative with zero findings.**
 A rule id is namespaced by the VENDOR the defect lives in, not by the pack that owns
 it — `nextjs/client-secret-leak` is a Vercel-platform problem and ships in the
-`vercel` pack, and Pack 7 spans `expo/*` (mobile runtime) and `monorepo/*` (the
-shared-code seam). `RULE_ID_PREFIXES` in `registry.ts` is the authority, and the
+`vercel` pack, Pack 7 spans `expo/*` (mobile runtime) and `monorepo/*` (the shared-code
+seam), and Pack 10 shares `inngest/*` and `uploadthing/*` with packs 5-6 — which
+is why `packOfRuleId()` resolves a rule's EXACT owning pack before falling back to
+a namespace. `RULE_ID_PREFIXES` in `registry.ts` is the authority, and the
 CLI's `--pack` list is derived from it — a hardcoded copy once made `--pack expo`
 a usage error the day the pack shipped.
 
@@ -69,9 +93,9 @@ the GitHub Check and the MCP server cannot drift apart.
 
 ```bash
 pnpm install
-pnpm build          # tsc -b core/cli/mcp, then next build for apps/web
-pnpm test           # vitest — 162 tests across 5 suites
-pnpm typecheck      # strict, project references + apps/web
+pnpm build          # tsc -b core/cli/mcp
+pnpm test           # vitest — 254 tests across 5 suites
+pnpm typecheck      # strict, project references
 ```
 
 ```bash
@@ -128,7 +152,7 @@ Every finding carries the four things an agent needs to repair it in one turn:
 
 ## Dogfood benchmark
 
-Read-only scan of a 509-file production Next.js 15 + Expo 54 Turborepo, all 58 rules:
+Read-only scan of a 509-file production Next.js 15 + Expo 54 Turborepo, all 66 rules:
 
 ```
 node packages/cli/dist/index.js <repo> --json
@@ -163,7 +187,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./
         with:
-          packs: 'clerk,db'          # optional; empty runs all 58 rules
+          packs: 'clerk,db'          # optional; empty runs all 66 rules
           changed-only: 'true'       # default
           sarif-file: pitcheye.sarif # optional, for code scanning
 ```

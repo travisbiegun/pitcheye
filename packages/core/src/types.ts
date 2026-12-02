@@ -18,7 +18,8 @@ export type PackId =
   | 'inngest'
   | 'expo'
   | 'db-deep'
-  | 'nextjs-deep';
+  | 'nextjs-deep'
+  | 'integrations';
 
 /** The agent-first output contract (identical for CLI, MCP and GitHub Check). */
 export type Finding = {

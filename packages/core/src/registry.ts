@@ -16,6 +16,7 @@ import { inngestRules } from './rules/inngest.js';
 import { expoRules } from './rules/expo.js';
 import { dbDeepRules } from './rules/db-deep.js';
 import { nextjsDeepRules } from './rules/nextjs-deep.js';
+import { integrationsRules } from './rules/integrations.js';
 
 export const PACKS: readonly PackId[] = [
   'clerk',
@@ -27,10 +28,11 @@ export const PACKS: readonly PackId[] = [
   'expo',
   'db-deep',
   'nextjs-deep',
+  'integrations',
 ] as const;
 
 /**
- * Packs implemented today — all nine, 58 rules (v0.3.0: v1.0 + Pack 7 + Packs 8-9).
+ * Packs implemented today — all ten, 66 rules (v0.4.0: the complete catalog).
  *
  * This list is what `pitcheye-check` runs by default. A pack id in `PACKS` with
  * no rules here is Planned and must stay visibly unimplemented rather than
@@ -46,6 +48,7 @@ export const IMPLEMENTED_PACKS: readonly PackId[] = [
   'expo',
   'db-deep',
   'nextjs-deep',
+  'integrations',
 ] as const;
 
 const ALL_RULES: Rule[] = [
@@ -58,6 +61,7 @@ const ALL_RULES: Rule[] = [
   ...expoRules,
   ...dbDeepRules,
   ...nextjsDeepRules,
+  ...integrationsRules,
 ];
 
 /**
@@ -84,6 +88,11 @@ export const RULE_ID_PREFIXES: Record<PackId, readonly string[]> = {
   // the shallow gate first and the deep one after.
   'db-deep': ['db'],
   'nextjs-deep': ['nextjs'],
+  // Pack 10 spans five vendor namespaces, two of which (`inngest/`,
+  // `uploadthing/`) already belong to packs 6 and 5. Exact rule ownership wins
+  // (see `packOfRuleId`), so `inngest/event-payload-unvalidated` resolves here
+  // while `inngest/nested-step-run` still resolves to `inngest`.
+  integrations: ['resend', 'stripe', 'ai', 'inngest', 'uploadthing'],
 };
 
 /**

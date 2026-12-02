@@ -104,8 +104,8 @@ describe('explain_rule', () => {
 
   it('returns the full catalogue when no ruleId is given, and filters by pack', async () => {
     const all = (await explainRule({})).data as { count: number; rules: unknown[] };
-    expect(all.count).toBe(58);
-    expect(all.rules.length).toBe(58);
+    expect(all.count).toBe(66);
+    expect(all.rules.length).toBe(66);
     const inngest = (await explainRule({ pack: 'inngest' })).data as { count: number };
     expect(inngest.count).toBe(4);
   });

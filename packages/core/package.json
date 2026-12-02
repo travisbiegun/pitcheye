@@ -1,6 +1,6 @@
 {
   "name": "@pitcheye/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Deterministic cross-stack rule engine (AST + SQL + JSON + env) behind every PitchEye surface.",
   "license": "MIT",
   "main": "dist/index.js",

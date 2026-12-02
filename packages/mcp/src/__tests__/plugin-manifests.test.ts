@@ -17,7 +17,7 @@ const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
 const json = <T>(rel: string) => JSON.parse(read(rel)) as T;
 
 const MCP_ARGS = ['-y', '@pitcheye/mcp'];
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 describe('root plugin manifests', () => {
   it('.grok-plugin/plugin.json identifies the plugin', () => {
@@ -50,7 +50,8 @@ describe('root plugin manifests', () => {
     }
     // The step that makes the loop a gate rather than a suggestion.
     expect(skill).toContain('passed');
-    expect(skill).toMatch(/version:\s*0\.3\.0/);
+    // Use the shared constant so the next bump cannot leave this behind.
+    expect(skill).toContain(`version: ${VERSION}`);
     expect(skill).toContain('pitcheye-allow');
   });
 
@@ -146,7 +147,7 @@ describe('the skill agrees with the engine', () => {
   it('quotes the real rule count', () => {
     const skill = read('skills/pitcheye/SKILL.md');
     const count = allRules().length;
-    expect(count).toBe(58);
+    expect(count).toBe(66);
     // The description line is what a host shows in its skill list.
     expect(skill).toContain(`${count} deterministic`);
   });

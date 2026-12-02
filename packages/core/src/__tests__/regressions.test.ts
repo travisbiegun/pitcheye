@@ -419,14 +419,14 @@ describe('catalog shape', () => {
       readFileSync(resolve(__dirname, '../../package.json'), 'utf8'),
     ) as { version: string };
     expect(TOOL_VERSION).toBe(pkg.version);
-    expect(pkg.version).toBe('0.3.0');
+    expect(pkg.version).toBe('0.4.0');
   });
 
-  it('registers exactly 58 rules across 9 packs', () => {
+  it('registers exactly 66 rules across 10 packs', () => {
     const rules = allRules();
-    expect(rules.length).toBe(58);
+    expect(rules.length).toBe(66);
     const packs = new Set(rules.map((r) => r.meta.pack));
-    expect(packs.size).toBe(9);
+    expect(packs.size).toBe(10);
   });
 
   it('resolves the nextjs/uploadthing namespaces to their owning packs', () => {
@@ -779,5 +779,135 @@ describe('nextjs/missing-error-boundary — global-error.tsx counts', () => {
     }));
     const rule = ruleById('nextjs/missing-error-boundary');
     expect(rule?.run(ctx).map((d) => d.line)).toEqual([1]);
+  });
+});
+
+/* =========================================================================
+ * Pack 10 (integrations) — what the 66-rule dogfood run and the real Stripe
+ * adapter taught about key detection and rule population.
+ * ========================================================================= */
+
+describe('stripe/missing-idempotency-key — real code guards itself non-literally', () => {
+  const call = (resource: string, opts: string): string => `import Stripe from 'stripe';
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+export async function go(id: string, cents: number) {
+  return stripe.${resource}.create({ amount: cents, currency: 'usd' }${opts});
+}
+`;
+
+  it('DOES report a payout with no key at all', () => {
+    expect(findings('stripe/missing-idempotency-key', 'apps/web/src/server/stripe.ts', call('payouts', ''))).toEqual([4]);
+  });
+
+  it('does NOT report the conditional-spread form of the key', () => {
+    // Real code: `{ stripeAccount, ...(idempotencyKey ? { idempotencyKey } : {}) }`
+    const text = `import Stripe from 'stripe';
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+export async function go(id: string, cents: number, key?: string) {
+  return stripe.payouts.create(
+    { amount: cents, currency: 'usd' },
+    { stripeAccount: 'acct_1', ...(key ? { idempotencyKey: key } : {}) },
+  );
+}
+`;
+    expect(findings('stripe/missing-idempotency-key', 'apps/web/src/server/stripe.ts', text)).toEqual([]);
+  });
+
+  it('does NOT report an options object held in a variable that carries the key', () => {
+    const text = `import Stripe from 'stripe';
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+export async function go(cents: number, options: { idempotencyKey?: string }) {
+  return stripe.transfers.create({ amount: cents, currency: 'usd' }, options);
+}
+`;
+    expect(findings('stripe/missing-idempotency-key', 'apps/web/src/server/stripe.ts', text)).toEqual([]);
+  });
+
+  it('does NOT report paymentIntents.create — an unconfirmed intent moves no money', () => {
+    // Creating a PI is not money movement; confirm/capture is. Requiring a key
+    // here flagged every ordinary checkout in a production adapter.
+    expect(
+      findings('stripe/missing-idempotency-key', 'apps/web/src/server/stripe.ts', call('paymentIntents', '')),
+    ).toEqual([]);
+  });
+});
+
+describe('ai/missing-max-tokens-or-steps — route handlers belong to the vercel pack', () => {
+  const agent = (extra: string): string => `import { generateText } from 'ai';
+export async function runAgent(prompt: string, tools: unknown) {
+  return generateText({ model: 'gpt-5' as any, prompt, tools: tools as any${extra} });
+}
+`;
+
+  it('DOES report an agent module with no ceiling', () => {
+    expect(findings('ai/missing-max-tokens-or-steps', 'apps/web/src/lib/agent.ts', agent(''))).toEqual([3]);
+  });
+
+  it('does NOT report once a ceiling is set', () => {
+    expect(
+      findings('ai/missing-max-tokens-or-steps', 'apps/web/src/lib/agent.ts', agent(', maxSteps: 5, maxOutputTokens: 1024')),
+    ).toEqual([]);
+  });
+
+  it('does NOT report a route handler (vercel/serverless-budget-guard owns that file)', () => {
+    const text = `import { generateText } from 'ai';
+import { NextResponse } from 'next/server';
+export async function POST(req: Request) {
+  const { prompt } = await req.json();
+  const r = await generateText({ model: 'gpt-5' as any, prompt });
+  return NextResponse.json({ text: r.text });
+}
+`;
+    expect(findings('ai/missing-max-tokens-or-steps', 'apps/web/src/app/api/ai/route.ts', text)).toEqual([]);
+    // …and the platform rule does own it.
+    expect(findings('vercel/serverless-budget-guard', 'apps/web/src/app/api/ai/route.ts', text)).toEqual([5]);
+  });
+});
+
+describe('inngest/event-payload-unvalidated — content and PII, not opaque ids', () => {
+  const fn = (body: string): string => `import { inngest } from './client';
+export const f = inngest.createFunction(
+  { id: 'x', retries: 3 },
+  { event: 'app/x' },
+  async ({ event, step }) => {
+${body}
+  }
+);
+`;
+
+  it('DOES report a content/PII field read with no schema', () => {
+    expect(findings('inngest/event-payload-unvalidated', 'apps/web/src/inngest/functions.ts', fn("    const email = event.data.email;"))).toEqual([6]);
+  });
+
+  it('does NOT report an opaque id read (covered by ownership checks downstream)', () => {
+    // Flagging `event.data.userId` reported every existing Inngest function.
+    expect(findings('inngest/event-payload-unvalidated', 'apps/web/src/inngest/functions.ts', fn("    await getDb().insert(n).values({ userId: event.data.userId });"))).toEqual([]);
+  });
+
+  it('does NOT report once the payload is parsed', () => {
+    expect(
+      findings(
+        'inngest/event-payload-unvalidated',
+        'apps/web/src/inngest/functions.ts',
+        fn("    const data = Schema.parse(event.data);\n    const email = data.email;"),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('resend/silent-missing-key-fallback — a production failure path is enough', () => {
+  it('does NOT report a catch that logs and rethrows', () => {
+    const text = `import { Resend } from 'resend';
+const resend = new Resend(process.env.RESEND_API_KEY!);
+export async function send(to: string) {
+  try {
+    await resend.emails.send({ from: 'a@b.dev', to, subject: 's', text: 't' });
+  } catch (err) {
+    console.error(err);
+    throw err;
+  }
+}
+`;
+    expect(findings('resend/silent-missing-key-fallback', 'packages/email/src/index.ts', text)).toEqual([]);
   });
 });

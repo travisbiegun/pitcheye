@@ -1,8 +1,11 @@
 {
   "name": "pitcheye",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Cross-stack guardrails for Next.js + Drizzle + Supabase + Clerk + UploadThing + Inngest + Expo: 58 deterministic rules over a local CLI, a GitHub Check, and an MCP server.",
-  "author": { "name": "PitchEye LLC", "email": "travis@pitcheye.ai" },
+  "author": {
+    "name": "PitchEye LLC",
+    "email": "travis@pitcheye.ai"
+  },
   "homepage": "https://pitcheye.dev",
   "license": "MIT"
 }

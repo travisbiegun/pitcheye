@@ -1,11 +1,20 @@
 {
   "name": "pitcheye",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "58 deterministic cross-stack rules + the /pitcheye repair loop. Thin manifest over the shared root plugin (.grok-plugin/plugin.json, .mcp.json, skills/, commands/).",
-  "author": { "name": "PitchEye LLC", "email": "travis@pitcheye.ai" },
+  "author": {
+    "name": "PitchEye LLC",
+    "email": "travis@pitcheye.ai"
+  },
   "homepage": "https://pitcheye.dev",
   "license": "MIT",
-  "mcp": { "config": "../../.mcp.json" },
-  "skills": ["../../skills/pitcheye"],
-  "commands": ["../../commands/pitcheye.md"]
+  "mcp": {
+    "config": "../../.mcp.json"
+  },
+  "skills": [
+    "../../skills/pitcheye"
+  ],
+  "commands": [
+    "../../commands/pitcheye.md"
+  ]
 }
