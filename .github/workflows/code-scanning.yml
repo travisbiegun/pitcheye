@@ -1,0 +1,48 @@
+name: Code Scanning
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  # Required by upload-sarif.
+  security-events: write
+
+jobs:
+  pitcheye:
+    name: PitchEye SARIF
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A full history makes the changed-only diff meaningful.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.31.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile && pnpm --filter @pitcheye/core build && pnpm --filter @pitcheye/check build
+
+      - name: PitchEye Check
+        uses: ./
+        with:
+          changed-only: 'false'
+          sarif-file: pitcheye.sarif
+          # The repository is the tool itself; findings in its own fixtures are
+          # intentional test data, so the gate reports without failing the build.
+          fail-on-error: 'false'
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: pitcheye.sarif
+          category: pitcheye

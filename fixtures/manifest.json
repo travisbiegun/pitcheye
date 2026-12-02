@@ -1,0 +1,520 @@
+{
+  "version": "1.0.0",
+  "spec": "docs/RULE-CATALOG-V1-30.md",
+  "packs": [
+    "clerk",
+    "supabase-auth",
+    "db",
+    "vercel",
+    "webhooks",
+    "inngest"
+  ],
+  "ruleCount": 30,
+  "caseCount": 63,
+  "cases": [
+    {
+      "file": "clerk/unprotected-mutation/bad-route.ts",
+      "ruleId": "clerk/unprotected-mutation",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "export async function POST"
+    },
+    {
+      "file": "clerk/unprotected-mutation/bad-trpc.ts",
+      "ruleId": "clerk/unprotected-mutation",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 2,
+      "expectedSnippet": "publicProcedure"
+    },
+    {
+      "file": "clerk/unprotected-mutation/good-route.ts",
+      "ruleId": "clerk/unprotected-mutation",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "clerk/unprotected-mutation/good-allow-annotation.ts",
+      "ruleId": "clerk/unprotected-mutation",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "clerk/ui-only-role-gate/bad-api-route.ts",
+      "ruleId": "clerk/ui-only-role-gate",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 12,
+      "expectedSnippet": "update(listings)"
+    },
+    {
+      "file": "clerk/ui-only-role-gate/good-api-route.ts",
+      "ruleId": "clerk/ui-only-role-gate",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "clerk/userprofile-page-missing-props/bad-nav.tsx",
+      "ruleId": "clerk/userprofile-page-missing-props",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "<UserProfile.Page"
+    },
+    {
+      "file": "clerk/userprofile-page-missing-props/good-nav.tsx",
+      "ruleId": "clerk/userprofile-page-missing-props",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "clerk/middleware-blocks-webhooks/bad-middleware.ts",
+      "ruleId": "clerk/middleware-blocks-webhooks",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "await auth.protect()"
+    },
+    {
+      "file": "clerk/middleware-blocks-webhooks/good-middleware.ts",
+      "ruleId": "clerk/middleware-blocks-webhooks",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "clerk/middleware-missing-auth-await/bad-middleware.ts",
+      "ruleId": "clerk/middleware-missing-auth-await",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 4,
+      "expectedSnippet": "const { userId } = auth()"
+    },
+    {
+      "file": "clerk/middleware-missing-auth-await/good-middleware.ts",
+      "ruleId": "clerk/middleware-missing-auth-await",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "supabase-auth/server-get-session/bad-page.tsx",
+      "ruleId": "supabase-auth/server-get-session",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "supabase.auth.getSession()"
+    },
+    {
+      "file": "supabase-auth/server-get-session/good-page.tsx",
+      "ruleId": "supabase-auth/server-get-session",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "supabase-auth/deprecated-auth-helpers/bad-client.ts",
+      "ruleId": "supabase-auth/deprecated-auth-helpers",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 1,
+      "expectedSnippet": "@supabase/auth-helpers-nextjs"
+    },
+    {
+      "file": "supabase-auth/deprecated-auth-helpers/good-client.ts",
+      "ruleId": "supabase-auth/deprecated-auth-helpers",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "supabase-auth/service-role-in-client/bad-component.tsx",
+      "ruleId": "supabase-auth/service-role-in-client",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "SUPABASE_SERVICE_ROLE_KEY"
+    },
+    {
+      "file": "supabase-auth/service-role-in-client/good-component.tsx",
+      "ruleId": "supabase-auth/service-role-in-client",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "supabase-auth/missing-session-refresh-middleware/bad-middleware.ts",
+      "ruleId": "supabase-auth/missing-session-refresh-middleware",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 3,
+      "expectedSnippet": "export function middleware"
+    },
+    {
+      "file": "supabase-auth/missing-session-refresh-middleware/good-middleware.ts",
+      "ruleId": "supabase-auth/missing-session-refresh-middleware",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "supabase-auth/sync-cookies-next15/bad-server-client.ts",
+      "ruleId": "supabase-auth/sync-cookies-next15",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "const cookieStore = cookies()"
+    },
+    {
+      "file": "supabase-auth/sync-cookies-next15/good-server-client.ts",
+      "ruleId": "supabase-auth/sync-cookies-next15",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/per-request-client/bad-route.ts",
+      "ruleId": "db/per-request-client",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "postgres(process.env.DATABASE_URL!)"
+    },
+    {
+      "file": "db/per-request-client/good-route.ts",
+      "ruleId": "db/per-request-client",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/shared-client-max-one/bad-pool.ts",
+      "ruleId": "db/shared-client-max-one",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "max: 1"
+    },
+    {
+      "file": "db/shared-client-max-one/good-pool.ts",
+      "ruleId": "db/shared-client-max-one",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/supabase-rls-missing/bad-migration.sql",
+      "ruleId": "db/supabase-rls-missing",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 1,
+      "expectedSnippet": "CREATE TABLE public.applications"
+    },
+    {
+      "file": "db/supabase-rls-missing/good-migration.sql",
+      "ruleId": "db/supabase-rls-missing",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/rls-permissive-using-true/bad-policy.sql",
+      "ruleId": "db/rls-permissive-using-true",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "USING (true)"
+    },
+    {
+      "file": "db/rls-permissive-using-true/good-policy.sql",
+      "ruleId": "db/rls-permissive-using-true",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/neon-pooler-in-migrations/bad-drizzle.config.ts",
+      "ruleId": "db/neon-pooler-in-migrations",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 8,
+      "expectedSnippet": "-pooler."
+    },
+    {
+      "file": "db/neon-pooler-in-migrations/good-drizzle.config.ts",
+      "ruleId": "db/neon-pooler-in-migrations",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/postgres-js-prepare-true-with-pooler/bad-client.ts",
+      "ruleId": "db/postgres-js-prepare-true-with-pooler",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "postgres(url, { max: 10 })"
+    },
+    {
+      "file": "db/postgres-js-prepare-true-with-pooler/good-client.ts",
+      "ruleId": "db/postgres-js-prepare-true-with-pooler",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "db/neon-http-multi-statement-tx/bad-tx.ts",
+      "ruleId": "db/neon-http-multi-statement-tx",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 9,
+      "expectedSnippet": "db.transaction("
+    },
+    {
+      "file": "db/neon-http-multi-statement-tx/good-tx.ts",
+      "ruleId": "db/neon-http-multi-statement-tx",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "vercel/hobby-cron-violation/bad-vercel.json",
+      "ruleId": "vercel/hobby-cron-violation",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "*/15 * * * *"
+    },
+    {
+      "file": "vercel/hobby-cron-violation/good-vercel.json",
+      "ruleId": "vercel/hobby-cron-violation",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "vercel/env-parity-drift/bad-mailer.ts",
+      "ruleId": "vercel/env-parity-drift",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 2,
+      "expectedSnippet": "process.env.RESEND_API_KEY"
+    },
+    {
+      "file": "vercel/serverless-budget-guard/bad-ai-route.ts",
+      "ruleId": "vercel/serverless-budget-guard",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 6,
+      "expectedSnippet": "generateText("
+    },
+    {
+      "file": "vercel/serverless-budget-guard/good-ai-route.ts",
+      "ruleId": "vercel/serverless-budget-guard",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "vercel/server-action-unvalidated-input/bad-action.ts",
+      "ruleId": "nextjs/server-action-unvalidated-input",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 10,
+      "expectedSnippet": ".set(payload)"
+    },
+    {
+      "file": "vercel/server-action-unvalidated-input/good-action.ts",
+      "ruleId": "nextjs/server-action-unvalidated-input",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "vercel/client-secret-leak/bad-env.ts",
+      "ruleId": "nextjs/client-secret-leak",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 2,
+      "expectedSnippet": "NEXT_PUBLIC_STRIPE_SECRET_KEY"
+    },
+    {
+      "file": "vercel/client-secret-leak/good-env.ts",
+      "ruleId": "nextjs/client-secret-leak",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "webhooks/uploadthing-file-router/bad-core.ts",
+      "ruleId": "uploadthing/unauthenticated-file-router",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": ".middleware(async () =>"
+    },
+    {
+      "file": "webhooks/uploadthing-file-router/bad-url-mutation.ts",
+      "ruleId": "uploadthing/unauthenticated-file-router",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "documentUrl: z.string().url()"
+    },
+    {
+      "file": "webhooks/uploadthing-file-router/good-core.ts",
+      "ruleId": "uploadthing/unauthenticated-file-router",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "webhooks/uploadthing-file-router/good-url-mutation.ts",
+      "ruleId": "uploadthing/unauthenticated-file-router",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "webhooks/uploadthing-size-mime/bad-router.ts",
+      "ruleId": "uploadthing/missing-size-or-mime-limit",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 8,
+      "expectedSnippet": "f({ blob: {} })"
+    },
+    {
+      "file": "webhooks/uploadthing-size-mime/good-router.ts",
+      "ruleId": "uploadthing/missing-size-or-mime-limit",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "webhooks/unverified-signature/bad-stripe-webhook.ts",
+      "ruleId": "webhooks/unverified-signature",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "await req.json()"
+    },
+    {
+      "file": "webhooks/unverified-signature/good-stripe-webhook.ts",
+      "ruleId": "webhooks/unverified-signature",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "webhooks/unverified-signature/bad-missing-idempotency.ts",
+      "ruleId": "webhooks/payment-update-missing-idempotency",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 16,
+      "expectedSnippet": ".update(orders)"
+    },
+    {
+      "file": "webhooks/unverified-signature/good-stripe-webhook.ts",
+      "ruleId": "webhooks/payment-update-missing-idempotency",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "inngest/non-deterministic-outside-step/bad-fn.ts",
+      "ruleId": "inngest/non-deterministic-outside-step",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 10,
+      "expectedSnippet": "getDb().insert(notifications)"
+    },
+    {
+      "file": "inngest/non-deterministic-outside-step/good-fn.ts",
+      "ruleId": "inngest/non-deterministic-outside-step",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "inngest/nested-step-run/bad-fn.ts",
+      "ruleId": "inngest/nested-step-run",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 8,
+      "expectedSnippet": "step.run('save-batch'"
+    },
+    {
+      "file": "inngest/nested-step-run/good-fn.ts",
+      "ruleId": "inngest/nested-step-run",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "inngest/missing-put-handler/bad-route.ts",
+      "ruleId": "inngest/missing-put-handler",
+      "severity": "error",
+      "shouldTrigger": true,
+      "expectedLine": 5,
+      "expectedSnippet": "export const { GET, POST }"
+    },
+    {
+      "file": "inngest/missing-put-handler/good-route.ts",
+      "ruleId": "inngest/missing-put-handler",
+      "severity": "error",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    },
+    {
+      "file": "inngest/missing-retry-or-idempotency/bad-fn.ts",
+      "ruleId": "inngest/missing-retry-or-idempotency",
+      "severity": "warn",
+      "shouldTrigger": true,
+      "expectedLine": 7,
+      "expectedSnippet": "id: 'charge-invoice'"
+    },
+    {
+      "file": "inngest/missing-retry-or-idempotency/good-fn.ts",
+      "ruleId": "inngest/missing-retry-or-idempotency",
+      "severity": "warn",
+      "shouldTrigger": false,
+      "expectedLine": null,
+      "expectedSnippet": null
+    }
+  ]
+}

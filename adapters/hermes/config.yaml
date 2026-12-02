@@ -1,0 +1,6 @@
+# Hermes MCP config — the same entry the landing page advertises.
+mcp_servers:
+  pitcheye:
+    command: npx
+    args: ["-y", "@pitcheye/mcp"]
+    transport: stdio

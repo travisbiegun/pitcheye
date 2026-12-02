@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pitcheye": {
+      "command": "npx",
+      "args": ["-y", "@pitcheye/mcp"]
+    }
+  }
+}

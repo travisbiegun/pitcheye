@@ -1,0 +1,27 @@
+{
+  "name": "@pitcheye/core",
+  "version": "0.1.0",
+  "description": "Deterministic cross-stack rule engine (AST + SQL + JSON + env) behind every PitchEye surface.",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --force"
+  },
+  "dependencies": {
+    "typescript": "^5.7.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/travisbiegun/pitcheye.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://pitcheye.dev"
+}

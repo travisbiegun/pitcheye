@@ -1,0 +1,32 @@
+{
+  "name": "@pitcheye/mcp",
+  "version": "0.1.0",
+  "description": "PitchEye MCP server \u2014 check_repo, check_diff, explain_rule, verify_fix over stdio.",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "pitcheye-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc -b --force"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@pitcheye/core": "workspace:*",
+    "zod": "^3.24.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/travisbiegun/pitcheye.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://pitcheye.dev"
+}

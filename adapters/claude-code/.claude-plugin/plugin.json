@@ -1,0 +1,10 @@
+{
+  "name": "pitcheye",
+  "description": "Cross-stack guardrails for Next.js + Drizzle + Supabase + Clerk + UploadThing + Inngest: 30 deterministic rules over a local CLI and an MCP server.",
+  "version": "0.1.0",
+  "author": { "name": "PitchEye LLC", "url": "https://pitcheye.dev" },
+  "homepage": "https://pitcheye.dev",
+  "repository": "https://github.com/pitcheye/nextgen",
+  "license": "MIT",
+  "keywords": ["guardrails", "nextjs", "supabase", "drizzle", "clerk", "mcp"]
+}

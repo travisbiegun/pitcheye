@@ -1,0 +1,158 @@
+name: 'PitchEye Check'
+description: 'Deterministic cross-stack guardrails for Next.js + Drizzle + Supabase + Clerk + UploadThing + Inngest. Fails the job on an `error` finding and can emit SARIF for GitHub Code Scanning.'
+author: 'PitchEye LLC'
+branding:
+  icon: 'eye'
+  color: 'green'
+
+inputs:
+  path:
+    description: 'Repository path to scan. Defaults to the workspace root.'
+    required: false
+    default: '.'
+  packs:
+    description: 'Comma-separated pack filter (clerk, supabase-auth, db, vercel, webhooks, inngest). Empty runs all 30 rules.'
+    required: false
+    default: ''
+  changed-only:
+    description: 'Only analyse files changed against the base ref (plus untracked files).'
+    required: false
+    default: 'true'
+  base-ref:
+    description: 'Git ref used by changed-only. Defaults to the pull request base SHA in PR events, else HEAD~1.'
+    required: false
+    default: ''
+  sarif-file:
+    description: 'When set, writes a SARIF v2.1.0 log to this path for a code-scanning upload step. The job still fails on errors unless fail-on-error is false.'
+    required: false
+    default: ''
+  fail-on-error:
+    description: 'Fail the job when any `error`-severity finding exists.'
+    required: false
+    default: 'true'
+  quiet:
+    description: 'Print only the summary line (plus SARIF when requested).'
+    required: false
+    default: 'false'
+
+outputs:
+  exit-code:
+    description: 'The raw pitcheye-check exit code (0 clean, 1 findings, 2 usage error), before fail-on-error is applied.'
+    value: ${{ steps.check.outputs.exit-code }}
+  findings:
+    description: 'Total number of findings, from the JSON report.'
+    value: ${{ steps.check.outputs.findings }}
+  sarif-file:
+    description: 'Path to the SARIF log, when one was written.'
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Resolve the repository root
+      id: root
+      shell: bash
+      run: |
+        # GITHUB_WORKSPACE is the checkout root; every scan is repo-relative so
+        # the SARIF `artifactLocation` matches what code scanning expects.
+        echo "workspace=${GITHUB_WORKSPACE}" >> "$GITHUB_OUTPUT"
+
+    - name: Resolve the base ref
+      id: base
+      shell: bash
+      env:
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+      run: |
+        if [ -n "${INPUT_BASE_REF}" ]; then
+          echo "ref=${INPUT_BASE_REF}" >> "$GITHUB_OUTPUT"
+        elif [ -n "${GITHUB_BASE_REF:-}" ]; then
+          echo "ref=${GITHUB_BASE_REF}" >> "$GITHUB_OUTPUT"
+        elif [ -n "${{ github.event.pull_request.base.sha }}" ]; then
+          echo "ref=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+        else
+          echo "ref=HEAD~1" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Resolve the CLI
+      id: cli
+      shell: bash
+      run: |
+        # Consumed from a published tag the action has no node_modules, so the
+        # CLI comes from npm. Used from a checkout of this repo (its own CI) the
+        # built packages are already present and nothing is downloaded.
+        if [ -f "${GITHUB_ACTION_PATH}/packages/cli/dist/index.js" ]; then
+          echo "pitcheye: using the packages bundled with this action"
+          echo "cmd=node ${GITHUB_ACTION_PATH}/packages/cli/dist/index.js" >> "$GITHUB_OUTPUT"
+        else
+          echo "pitcheye: installing @pitcheye/check from npm"
+          npm install --global @pitcheye/check@latest
+          echo "cmd=pitcheye-check" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Run pitcheye-check (JSON, for the summary)
+      id: check
+      shell: bash
+      working-directory: ${{ steps.root.outputs.workspace }}
+      env:
+        INPUT_PACKS: ${{ inputs.packs }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CHANGED_ONLY: ${{ inputs.changed-only }}
+        INPUT_BASE_REF: ${{ steps.base.outputs.ref }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        INPUT_QUIET: ${{ inputs.quiet }}
+      run: |
+        set +e
+        ARGS=("${INPUT_PATH}" "--json")
+        [ -n "${INPUT_PACKS}" ] && ARGS+=("--pack" "${INPUT_PACKS}")
+        [ "${INPUT_QUIET}" = "true" ] && ARGS+=("--quiet")
+
+        CLI="${{ steps.cli.outputs.cmd }}"
+
+        if [ "${INPUT_CHANGED_ONLY}" = "true" ]; then
+          # `--changed-only` diffs against HEAD; the base ref is exported so a
+          # shallow CI clone with one commit still has something to compare.
+          git fetch --no-tags --depth=1 origin "${INPUT_BASE_REF}" 2>/dev/null || true
+        fi
+
+        ${CLI} "${ARGS[@]}" > pitcheye-report.json 2> pitcheye-report.err
+        CODE=$?
+        cat pitcheye-report.err >&2 || true
+
+        echo "exit-code=${CODE}" >> "$GITHUB_OUTPUT"
+        TOTAL=$(node -e 'const r=require("./pitcheye-report.json");process.stdout.write(String(r.summary.total))' 2>/dev/null || echo "0")
+        echo "findings=${TOTAL}" >> "$GITHUB_OUTPUT"
+
+        node -e '
+          const r = require("./pitcheye-report.json");
+          const s = r.summary;
+          console.log(`## PitchEye: ${s.total} finding${s.total === 1 ? "" : "s"} (${s.error} error, ${s.warn} warn) across ${r.filesScanned} files in ${r.durationMs}ms`);
+          for (const f of r.findings.slice(0, 50)) {
+            console.log(`\n**\`${f.ruleId}\`** · ${f.severity} · \`${f.file}:${f.line}\`\n\n${f.message}\n\n> why it breaks: ${f.whyItBreaks}\n>\n> fix: ${f.suggestedFix}\n\n[rule docs](${f.docsUrl})`);
+          }
+          if (r.findings.length > 50) console.log(`\n…and ${r.findings.length - 50} more.`);
+        ' >> "$GITHUB_STEP_SUMMARY"
+
+        if [ "${INPUT_FAIL_ON_ERROR}" = "true" ] && [ "${CODE}" = "1" ]; then
+          echo "::error title=PitchEye::Cross-stack errors found. See the job summary for fixable findings."
+          exit 1
+        fi
+        if [ "${CODE}" = "2" ]; then
+          echo "::error title=PitchEye::Usage error — the check could not run."
+          exit 2
+        fi
+        exit 0
+
+    - name: Write SARIF
+      if: ${{ inputs.sarif-file != '' }}
+      shell: bash
+      working-directory: ${{ steps.root.outputs.workspace }}
+      env:
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_PACKS: ${{ inputs.packs }}
+        INPUT_PATH: ${{ inputs.path }}
+      run: |
+        CLI="${{ steps.cli.outputs.cmd }}"
+        ARGS=("${INPUT_PATH}" "--sarif")
+        [ -n "${INPUT_PACKS}" ] && ARGS+=("--pack" "${INPUT_PACKS}")
+        ${CLI} "${ARGS[@]}" > "${INPUT_SARIF_FILE}" || true
+        echo "pitcheye: wrote SARIF to ${INPUT_SARIF_FILE}"

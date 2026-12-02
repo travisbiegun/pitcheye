@@ -1,0 +1,26 @@
+{
+  "name": "pitcheye-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PitchEye NextGen \u2014 cross-stack guardrail gate for the Vercel + Supabase/Neon + Drizzle + Clerk ecosystem.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.31.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b packages/core packages/cli packages/mcp",
+    "typecheck": "tsc -b packages/core packages/cli packages/mcp",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "node packages/cli/dist/index.js",
+    "clean": "rm -rf packages/*/dist packages/*/*.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.10.2",
+    "js-yaml": "^5.5.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only by default: this workflow builds and tests, it never writes to the
+# repository or any external system.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: typecheck · build · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.31.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+  dogfood:
+    name: pitcheye-check on itself
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.31.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install and build the CLI
+        run: pnpm install --frozen-lockfile && pnpm --filter @pitcheye/core build && pnpm --filter @pitcheye/check build
+
+      - name: Scan the fixture tree and assert the measured finding count
+        # The fixture tree is deliberately full of bad code, so its exit code is
+        # 1 by design. What must hold is that the CLI still finds EXACTLY one
+        # finding per positive case: a rule that silently stops firing is a
+        # broken release no unit test would notice (the CLI is a built binary).
+        run: |
+          FOUND=$(node packages/cli/dist/index.js fixtures --json \
+            | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>process.stdout.write(String(JSON.parse(d).summary.total)))')
+          EXPECTED=$(node -e 'process.stdout.write(String(require("./fixtures/manifest.json").cases.filter(c=>c.shouldTrigger).length))')
+          echo "pitcheye: found=$FOUND expected=$EXPECTED"
+          test "$FOUND" = "$EXPECTED"
