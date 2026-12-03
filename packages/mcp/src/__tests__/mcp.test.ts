@@ -77,9 +77,18 @@ describe('check_diff', () => {
   });
 
   it('fails loudly outside a git repository rather than reporting a clean gate', async () => {
-    const res = await checkDiff({ path: '/tmp' });
-    expect(res.isError).toBe(true);
-    expect((res.data as { error: string }).error).toContain('git');
+    // /tmp is outside the default sandbox (cwd), so the root has to be allowed
+    // explicitly for this test to reach the git call it is actually about.
+    const previous = process.env.PITCHEYE_ALLOWED_ROOTS;
+    process.env.PITCHEYE_ALLOWED_ROOTS = '/tmp';
+    try {
+      const res = await checkDiff({ path: '/tmp' });
+      expect(res.isError).toBe(true);
+      expect((res.data as { error: string }).error).toContain('git');
+    } finally {
+      if (previous === undefined) delete process.env.PITCHEYE_ALLOWED_ROOTS;
+      else process.env.PITCHEYE_ALLOWED_ROOTS = previous;
+    }
   });
 });
 
@@ -153,10 +162,11 @@ describe('verify_fix', () => {
 });
 
 describe('transport', () => {
-  it('advertises all four tools with input schemas', () => {
+  it('advertises all five tools with input schemas', () => {
     expect(TOOL_DEFINITIONS.map((t) => t.name).sort()).toEqual([
       'check_diff',
       'check_repo',
+      'explain_failure',
       'explain_rule',
       'verify_fix',
     ]);
@@ -223,7 +233,7 @@ describe('transport', () => {
       const list = messages.find((m) => m.id === 2) as {
         result: { tools: Array<{ name: string }> };
       };
-      expect(list.result.tools.length).toBe(4);
+      expect(list.result.tools.length).toBe(5);
 
       const call = messages.find((m) => m.id === 3) as {
         result: { content: Array<{ type: string; text: string }>; isError?: boolean };

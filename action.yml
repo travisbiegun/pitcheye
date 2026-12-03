@@ -10,8 +10,12 @@ inputs:
     description: 'Repository path to scan. Defaults to the workspace root.'
     required: false
     default: '.'
+  version:
+    description: 'Exact @pitcheye/check version to install when the action is not used from its own checkout. Pinned on purpose: a moving `@latest` in CI is a supply-chain hole.'
+    required: false
+    default: '0.5.0'
   packs:
-    description: 'Comma-separated pack filter (clerk, supabase-auth, db, vercel, webhooks, inngest). Empty runs all 30 rules.'
+    description: 'Comma-separated pack filter (clerk, supabase-auth, db, vercel, webhooks, inngest, expo, db-deep, nextjs-deep, integrations). Empty runs all 66 rules.'
     required: false
     default: ''
   changed-only:
@@ -63,19 +67,33 @@ runs:
       env:
         INPUT_BASE_REF: ${{ inputs.base-ref }}
       run: |
-        if [ -n "${INPUT_BASE_REF}" ]; then
-          echo "ref=${INPUT_BASE_REF}" >> "$GITHUB_OUTPUT"
-        elif [ -n "${GITHUB_BASE_REF:-}" ]; then
-          echo "ref=${GITHUB_BASE_REF}" >> "$GITHUB_OUTPUT"
-        elif [ -n "${{ github.event.pull_request.base.sha }}" ]; then
-          echo "ref=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
-        else
-          echo "ref=HEAD~1" >> "$GITHUB_OUTPUT"
+        # A ref starting with "-" is a git OPTION, not a ref (audit PE-PUB-009).
+        # Written with a delimiter so a value containing a newline cannot inject
+        # extra lines into GITHUB_OUTPUT.
+        if [ -n "${INPUT_BASE_REF}" ] && [ "${INPUT_BASE_REF:0:1}" = "-" ]; then
+          echo "::error title=PitchEye::base-ref must not start with '-' (got ${INPUT_BASE_REF})"
+          exit 2
         fi
+        if [ -n "${INPUT_BASE_REF}" ]; then
+          REF="${INPUT_BASE_REF}"
+        elif [ -n "${GITHUB_BASE_REF:-}" ]; then
+          REF="${GITHUB_BASE_REF}"
+        elif [ -n "${{ github.event.pull_request.base.sha }}" ]; then
+          REF="${{ github.event.pull_request.base.sha }}"
+        else
+          REF="HEAD~1"
+        fi
+        {
+          echo 'ref<<PITCHEYE_EOF'
+          printf '%s\n' "${REF}"
+          echo 'PITCHEYE_EOF'
+        } >> "$GITHUB_OUTPUT"
 
     - name: Resolve the CLI
       id: cli
       shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
       run: |
         # Consumed from a published tag the action has no node_modules, so the
         # CLI comes from npm. Used from a checkout of this repo (its own CI) the
@@ -84,8 +102,15 @@ runs:
           echo "pitcheye: using the packages bundled with this action"
           echo "cmd=node ${GITHUB_ACTION_PATH}/packages/cli/dist/index.js" >> "$GITHUB_OUTPUT"
         else
-          echo "pitcheye: installing @pitcheye/check from npm"
-          npm install --global @pitcheye/check@latest
+          # EXACT version only. `@latest` in CI means the code that runs changes
+          # without a commit here — the definition of an unpinned supply chain
+          # (audit PE-PUB-004).
+          if ! printf '%s' "${INPUT_VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$'; then
+            echo "::error title=PitchEye::version must be an exact semver (got '${INPUT_VERSION}'). Ranges and dist-tags are refused."
+            exit 2
+          fi
+          echo "pitcheye: installing @pitcheye/check@${INPUT_VERSION}"
+          npm install --global "@pitcheye/check@${INPUT_VERSION}"
           echo "cmd=pitcheye-check" >> "$GITHUB_OUTPUT"
         fi
 
@@ -102,6 +127,17 @@ runs:
         INPUT_QUIET: ${{ inputs.quiet }}
       run: |
         set +e
+
+        # Output goes to RUNNER_TEMP under a unique name, NEVER to the workspace.
+        # A path inside GITHUB_WORKSPACE is a path a pull request can commit to:
+        # a report written there can be replaced by the PR's own file, and a
+        # subsequent `require()` of it executes attacker-controlled content in
+        # the runner (audit PE-PUB-001). RUNNER_TEMP is outside the checkout and
+        # `mktemp` makes the name unpredictable.
+        REPORT_PATH="$(mktemp "${RUNNER_TEMP}/pitcheye-report.XXXXXX.json")"
+        REPORT_ERR="$(mktemp "${RUNNER_TEMP}/pitcheye-report.XXXXXX.err")"
+        export REPORT_PATH REPORT_ERR
+
         ARGS=("${INPUT_PATH}" "--json")
         [ -n "${INPUT_PACKS}" ] && ARGS+=("--pack" "${INPUT_PACKS}")
         [ "${INPUT_QUIET}" = "true" ] && ARGS+=("--quiet")
@@ -111,19 +147,30 @@ runs:
         if [ "${INPUT_CHANGED_ONLY}" = "true" ]; then
           # `--changed-only` diffs against HEAD; the base ref is exported so a
           # shallow CI clone with one commit still has something to compare.
-          git fetch --no-tags --depth=1 origin "${INPUT_BASE_REF}" 2>/dev/null || true
+          # `--` stops a ref that looks like a flag from becoming one (PE-PUB-009).
+          git fetch --no-tags --depth=1 origin -- "${INPUT_BASE_REF}" 2>/dev/null || true
         fi
 
-        ${CLI} "${ARGS[@]}" > pitcheye-report.json 2> pitcheye-report.err
+        ${CLI} "${ARGS[@]}" > "${REPORT_PATH}" 2> "${REPORT_ERR}"
         CODE=$?
-        cat pitcheye-report.err >&2 || true
+        cat "${REPORT_ERR}" >&2 || true
 
         echo "exit-code=${CODE}" >> "$GITHUB_OUTPUT"
-        TOTAL=$(node -e 'const r=require("./pitcheye-report.json");process.stdout.write(String(r.summary.total))' 2>/dev/null || echo "0")
+
+        # JSON.parse on a known path. `require()` of a workspace file resolves and
+        # EXECUTES whatever is there; reading a temp file we created cannot.
+        TOTAL=$(node -e 'const fs=require("fs");try{const r=JSON.parse(fs.readFileSync(process.env.REPORT_PATH,"utf8"));process.stdout.write(String(r.summary.total))}catch{process.stdout.write("0")}')
         echo "findings=${TOTAL}" >> "$GITHUB_OUTPUT"
 
         node -e '
-          const r = require("./pitcheye-report.json");
+          const fs = require("fs");
+          let r;
+          try {
+            r = JSON.parse(fs.readFileSync(process.env.REPORT_PATH, "utf8"));
+          } catch {
+            console.log("## PitchEye: no JSON report was produced");
+            process.exit(0);
+          }
           const s = r.summary;
           console.log(`## PitchEye: ${s.total} finding${s.total === 1 ? "" : "s"} (${s.error} error, ${s.warn} warn) across ${r.filesScanned} files in ${r.durationMs}ms`);
           for (const f of r.findings.slice(0, 50)) {

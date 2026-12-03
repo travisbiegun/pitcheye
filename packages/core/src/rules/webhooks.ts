@@ -46,19 +46,26 @@ const uploadthingUnauthenticated: Rule = {
     const out: Array<{ line: number; message: string }> = [];
 
     // (a) an auth-free `.middleware()` on a file route.
-    walk(sf, (node) => {
-      if (!ts.isCallExpression(node)) return;
-      // `.middleware()` is chained onto the builder: `f({...}).middleware(...)`
-      if (!/(^|\.)middleware$/.test(calleeText(node))) return;
-      const callback = node.arguments[0];
-      if (!callback) return;
-      if (containsAuthCheck(callback)) return;
-      out.push({
-        line: methodCallLine(sf, node),
-        message:
-          'This `.middleware()` never resolves a caller — anyone can request an upload URL from this file route.',
+    //
+    // Gated on `createUploadthing()` in THIS file: `.middleware(...)` is also how
+    // Next.js request middleware is called, so a test that invokes
+    // `middleware(request)` matched and reported a file router that does not
+    // exist. A real file route always builds its router here.
+    if (/createUploadthing\s*\(/.test(ctx.text)) {
+      walk(sf, (node) => {
+        if (!ts.isCallExpression(node)) return;
+        // `.middleware()` is chained onto the builder: `f({...}).middleware(...)`
+        if (!/(^|\.)middleware$/.test(calleeText(node))) return;
+        const callback = node.arguments[0];
+        if (!callback) return;
+        if (containsAuthCheck(callback)) return;
+        out.push({
+          line: methodCallLine(sf, node),
+          message:
+            'This `.middleware()` never resolves a caller — anyone can request an upload URL from this file route.',
+        });
       });
-    });
+    }
 
     // (b) a document/image URL accepted as any URL.
     if (!restrictsUploadHost(sf)) {

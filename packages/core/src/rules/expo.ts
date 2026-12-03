@@ -484,11 +484,25 @@ function lineContaining(lines: string[], needle: string, from = 1): number | nul
   return null;
 }
 
-/** 1-based line of a top-level-ish JSON key, e.g. `slug` → the `"slug":` line. */
+/**
+ * 1-based line of a top-level-ish JSON key, e.g. `slug` → the `"slug":` line.
+ *
+ * NO dynamic RegExp: the key comes from a project's own `eas.json`, so a profile
+ * named like `(a+)+$` would be compiled into the pattern and could hang the run
+ * (audit PE-PUB-003). A literal `indexOf` on `"key"` followed by an optional
+ * whitespace walk cannot backtrack — the cost is O(line) with no pattern engine.
+ */
 function lineOfKey(lines: string[], key: string): number | null {
-  const re = new RegExp(`"${key}"\\s*:`);
+  const needle = `"${key}"`;
   for (let i = 0; i < lines.length; i++) {
-    if (re.test(lines[i] ?? '')) return i + 1;
+    const line = lines[i] ?? '';
+    const at = line.indexOf(needle);
+    if (at === -1) continue;
+    // The key must be followed by optional whitespace and a colon, so `"slug"`
+    // does not match a longer key such as `"slugExtra"`.
+    let cursor = at + needle.length;
+    while (cursor < line.length && (line[cursor] === ' ' || line[cursor] === '\t')) cursor += 1;
+    if (line[cursor] === ':') return i + 1;
   }
   return null;
 }

@@ -131,9 +131,17 @@ export async function computeRepoFacts(root: string, files: string[]): Promise<R
 
   for (const rel of files) {
     if (basename(rel) !== 'package.json') continue;
+    const abs = join(root, rel);
+    // Size-guard BEFORE reading: a hostile or generated 2 GB package.json must
+    // not be loaded into memory just to answer "is next installed".
+    try {
+      if ((await stat(abs)).size > MAX_FILE_BYTES) continue;
+    } catch {
+      continue;
+    }
     let pkg: Record<string, unknown>;
     try {
-      pkg = JSON.parse(await readFile(join(root, rel), 'utf8')) as Record<string, unknown>;
+      pkg = JSON.parse(await readFile(abs, 'utf8')) as Record<string, unknown>;
     } catch {
       continue;
     }
@@ -171,9 +179,15 @@ export async function computeRepoFacts(root: string, files: string[]): Promise<R
   // One pass for the Supabase SSR import signal.
   for (const rel of files) {
     if (!/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(rel)) continue;
+    const abs = join(root, rel);
+    try {
+      if ((await stat(abs)).size > MAX_FILE_BYTES) continue;
+    } catch {
+      continue;
+    }
     let text: string;
     try {
-      text = await readFile(join(root, rel), 'utf8');
+      text = await readFile(abs, 'utf8');
     } catch {
       continue;
     }

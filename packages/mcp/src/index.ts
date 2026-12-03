@@ -16,7 +16,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { TOOL_VERSION } from '@pitcheye/core';
-import { checkDiff, checkRepo, explainRule, verifyFix, type ToolResult } from './tools.js';
+import { checkDiff, checkRepo, explainFailure, explainRule, verifyFix, type ToolResult } from './tools.js';
 
 export type ToolDefinition = {
   name: string;
@@ -96,6 +96,30 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       required: ['path', 'ruleIds'],
     },
   },
+  {
+    name: 'explain_failure',
+    description:
+      'Explain a production failure that StackLens collected (Next.js/Vercel + Drizzle/Neon + Clerk + Stripe + Inngest). Returns the stitched cross-vendor timeline, the suspected @pitcheye/core rule, the catalogue fix, and a verify command. Needs PITCHEYE_API_KEY (pe_live_...); without it returns setup instructions instead of failing.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        route: { type: 'string', description: 'Normalized route, e.g. /api/webhooks/stripe' },
+        requestId: { type: 'string', description: 'Vendor trace id, e.g. sfo1::9x8k2-1796150530112' },
+        incidentId: { type: 'string', description: 'A specific incident id from the dashboard' },
+        userIdentifier: {
+          type: 'string',
+          description: 'A user id or email; hashed server-side and never stored raw',
+        },
+        sinceMinutes: {
+          type: 'number',
+          description: 'Look-back window in minutes (1-10080, default 60)',
+          minimum: 1,
+          maximum: 10080,
+        },
+      },
+      required: [],
+    },
+  },
 ];
 
 type Handler = (args: Record<string, unknown>) => Promise<ToolResult<unknown>>;
@@ -105,6 +129,7 @@ const HANDLERS: Record<string, Handler> = {
   check_diff: (args) => checkDiff(args as never),
   explain_rule: (args) => explainRule(args as never),
   verify_fix: (args) => verifyFix(args as never),
+  explain_failure: (args) => explainFailure(args as never),
 };
 
 /** Dispatch one tool call. Exported so tests need no transport. */
@@ -112,7 +137,10 @@ export async function callTool(
   name: string,
   args: Record<string, unknown>,
 ): Promise<ToolResult<unknown>> {
-  const handler = HANDLERS[name];
+  // `Object.hasOwn`: a plain index would resolve `constructor` / `toString` /
+  // `__proto__` to a prototype member and "handle" a tool that does not exist
+  // (audit PE-PUB-010).
+  const handler = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : undefined;
   if (!handler) {
     return {
       content: [{ type: 'text', text: JSON.stringify({ error: `unknown tool: ${name}` }) }],

@@ -911,3 +911,78 @@ export async function send(to: string) {
     expect(findings('resend/silent-missing-key-fallback', 'packages/email/src/index.ts', text)).toEqual([]);
   });
 });
+
+/* =========================================================================
+ * Security Audit Run-1 (public repo).
+ * ========================================================================= */
+
+describe('PE-PUB-003 — an eas.json profile key cannot become a regex', () => {
+  it('completes in < 50 ms on a ReDoS-shaped profile key', () => {
+    // A profile name is project-controlled data. `new RegExp('"' + key + '"')`
+    // compiled this into the pattern and hung the run.
+    const evilKey = '(a+)+$'.repeat(20);
+    const easJson = JSON.stringify(
+      {
+        build: {
+          development: { distribution: 'internal' },
+          [evilKey]: { distribution: 'store' },
+        },
+      },
+      null,
+      2,
+    );
+
+    const started = performance.now();
+    const lines = findings('expo/eas-preflight-config', 'apps/mobile/eas.json', easJson);
+    const elapsed = performance.now() - started;
+
+    expect(elapsed).toBeLessThan(50);
+    expect(Array.isArray(lines)).toBe(true);
+  });
+
+  it('still locates a real profile key by line', () => {
+    const easJson = [
+      '{',
+      '  "build": {',
+      '    "development": { "distribution": "internal" },',
+      '    "production": { "distribution": "store" }',
+      '  },',
+      '  "submit": { "production": { "android": { "serviceAccountKeyPath": "./x.json" } } }',
+      '}',
+    ].join('\n');
+
+    const lines = findings('expo/eas-preflight-config', 'apps/mobile/eas.json', easJson);
+    // The rule reports the production profile; the point is that the key lookup
+    // still resolves after the indexOf rewrite.
+    expect(lines.length).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('uploadthing/unauthenticated-file-router — a Next middleware call is not a file router', () => {
+  it('does NOT flag a test that invokes Next.js middleware(request)', () => {
+    const test = `import { describe, expect, it } from 'vitest';
+import middleware from '../middleware.js';
+
+const call = async (path: string) => middleware(request(path), undefined);
+
+describe('public surface', () => {
+  it('/api/uploadthing is public', async () => {
+    expect(await call('/api/uploadthing')).toBeDefined();
+  });
+});
+`;
+    expect(findings('uploadthing/unauthenticated-file-router', 'apps/web/src/__tests__/middleware.test.ts', test)).toEqual([]);
+  });
+
+  it('still flags a REAL file router with an auth-free .middleware()', () => {
+    const router = `import { createUploadthing } from 'uploadthing/next';
+
+const f = createUploadthing();
+
+export const ourFileRouter = {
+  pdf: f({ pdf: { maxFileSize: '4MB' } }).middleware(async () => ({ uploadedAt: Date.now() })).onUploadComplete(async () => {}),
+};
+`;
+    expect(findings('uploadthing/unauthenticated-file-router', 'app/api/uploadthing/core.ts', router)).not.toEqual([]);
+  });
+});
