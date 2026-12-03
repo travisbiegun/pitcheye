@@ -419,7 +419,7 @@ describe('catalog shape', () => {
       readFileSync(resolve(__dirname, '../../package.json'), 'utf8'),
     ) as { version: string };
     expect(TOOL_VERSION).toBe(pkg.version);
-    expect(pkg.version).toBe('0.4.0');
+    expect(pkg.version).toBe('0.5.0');
   });
 
   it('registers exactly 66 rules across 10 packs', () => {

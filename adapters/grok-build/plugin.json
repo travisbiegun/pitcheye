@@ -1,6 +1,6 @@
 {
   "name": "pitcheye",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "58 deterministic cross-stack rules + the /pitcheye repair loop. Thin manifest over the shared root plugin (.grok-plugin/plugin.json, .mcp.json, skills/, commands/).",
   "author": {
     "name": "PitchEye LLC",

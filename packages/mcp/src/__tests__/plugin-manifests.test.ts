@@ -17,7 +17,7 @@ const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
 const json = <T>(rel: string) => JSON.parse(read(rel)) as T;
 
 const MCP_ARGS = ['-y', '@pitcheye/mcp'];
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 describe('root plugin manifests', () => {
   it('.grok-plugin/plugin.json identifies the plugin', () => {

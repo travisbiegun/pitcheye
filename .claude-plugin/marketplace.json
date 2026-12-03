@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Cross-stack guardrails for the Next.js + Drizzle + Supabase + Clerk + Expo ecosystem.",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "plugins": [
     {
       "name": "pitcheye",
       "source": "./adapters/claude-code",
       "description": "58 deterministic rules + the /pitcheye fix loop (check -> explain_rule -> fix -> verify_fix).",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "author": {
         "name": "PitchEye LLC",
         "email": "travis@pitcheye.ai"

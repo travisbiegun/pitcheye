@@ -1,7 +1,7 @@
 ---
 name: pitcheye
 description: "Catch cross-stack bugs before claiming a change is done: 66 deterministic rules for Next.js, Drizzle, Supabase, Clerk, Stripe, Resend, UploadThing, Inngest and Expo."
-version: 0.4.0
+version: 0.5.0
 author: PitchEye LLC
 license: MIT
 platforms: [macos, linux]
